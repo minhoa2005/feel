@@ -1,0 +1,11 @@
+
+Exception occurred while dumping:
+java.lang.NullPointerException: Attempt to invoke virtual method 'void android.net.connectivity.com.android.server.net.NetworkStatsRecorder.dumpDebugLocked(android.util.proto.ProtoOutputStream, long)' on a null object reference
+	at android.net.connectivity.com.android.server.net.NetworkStatsService.dumpProtoLocked(NetworkStatsService.java:3134)
+	at android.net.connectivity.com.android.server.net.NetworkStatsService.dump(NetworkStatsService.java:2889)
+	at android.os.Binder.doDump(Binder.java:1104)
+	at android.os.Binder.dump(Binder.java:1094)
+	at android.os.Binder.onTransact(Binder.java:940)
+	at android.net.INetworkStatsService$Stub.onTransact(INetworkStatsService.java:425)
+	at android.os.Binder.execTransactInternal(Binder.java:1478)
+	at android.os.Binder.execTransact(Binder.java:1418)

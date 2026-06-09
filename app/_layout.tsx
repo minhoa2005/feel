@@ -1,56 +1,91 @@
-import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import 'react-native-reanimated';
+import { useEffect } from "react";
+import { useFonts } from "expo-font";
+import { Stack, router, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { View } from "react-native";
+import { supabase } from "@/lib/supabase";
+import { useAuthStore } from "@/lib/store";
+import { ThemeProvider, useTheme } from "@/lib/theme";
+import "../global.css";
 
-import { useColorScheme } from '@/components/useColorScheme';
+export { ErrorBoundary } from "expo-router";
 
-export {
-  // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
-} from 'expo-router';
-
-export const unstable_settings = {
-  // Ensure that reloading on `/modal` keeps a back button present.
-  initialRouteName: '(tabs)',
-};
-
-// Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-  });
-
-  // Expo Router uses Error Boundaries to catch errors in the navigation tree.
-  useEffect(() => {
-    if (error) throw error;
-  }, [error]);
-
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
-
-  if (!loaded) {
-    return null;
-  }
-
-  return <RootLayoutNav />;
+  return (
+    <ThemeProvider>
+      <RootLayoutInner />
+    </ThemeProvider>
+  );
 }
 
-function RootLayoutNav() {
-  const colorScheme = useColorScheme();
+function RootLayoutInner() {
+  const [loaded, fontError] = useFonts({
+    SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
+  });
+
+  const { session, loading, setSession, setLoading, fetchProfile } = useAuthStore();
+  const segments = useSegments();
+  const { isDark, colors } = useTheme();
+
+  useEffect(() => {
+    if (fontError) throw fontError;
+  }, [fontError]);
+
+  // Auth initialization with error handling
+  useEffect(() => {
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setSession(session);
+        if (session) fetchProfile();
+      })
+      .catch((err) => {
+        console.warn("Failed to restore session:", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (session) fetchProfile();
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Centralized auth redirect — single source of truth
+  // Gate on `loaded` so the Stack navigator is mounted before we call router.replace()
+  useEffect(() => {
+    if (loading || !loaded) return;
+
+    const inAuthGroup = segments[0] === "(auth)";
+    const inUserGroup = segments[0] === "user";
+
+    if (!session && !inAuthGroup) {
+      // Not logged in → go to login
+      router.replace("/(auth)/login");
+    } else if (session && !inUserGroup) {
+      // Logged in but not on a user screen → go to home
+      router.replace("/user/home");
+    }
+
+    // Hide splash only after the redirect has been issued
+    SplashScreen.hideAsync();
+  }, [session, loading, loaded, segments]);
+
+  if (!loaded || loading) return null;
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-      </Stack>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }} className={isDark ? "dark" : ""}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </View>
+    </GestureHandlerRootView>
   );
 }

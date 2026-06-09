@@ -1,0 +1,47 @@
+ battery l=100 v=5000 t=25.0 h=2 st=4 c=900000 fc=3000000 cc=10 chg=
+[16996.829560] binder: release 19284:19286 transaction 3101646 out, still active
+[17022.132280] binder: release 19306:19308 transaction 3102821 out, still active
+[17029.668544] init: Untracked process (pid: 19298 name: (crash_dump64) ppid: 1 pgrp: 19297 state: Z) received SIGALRM
+[17029.672881] init: Untracked process (pid: 19298 name: (crash_dump64) ppid: 1 pgrp: 19297 state: Z) did not have an associated service entry and will not be reaped
+[17029.681703] init: Untracked process (pid: 19300 name: (gd_stack_thread) ppid: 1 pgrp: 19300 state: Z) exited with status 0
+[17029.684376] init: Untracked process (pid: 19300 name: (gd_stack_thread) ppid: 1 pgrp: 19300 state: Z) did not have an associated service entry and will not be reaped
+[17031.933503] binder: release 19309:19311 transaction 3103430 out, still active
+[17042.128460] binder: release 19312:19314 transaction 3104036 out, still active
+[17051.773709] binder: release 19315:19317 transaction 3104613 out, still active
+[17062.031243] binder: release 19318:19320 transaction 3105228 out, still active
+[17072.082454] binder: release 19321:19323 transaction 3105850 out, still active
+[17081.857818] binder: release 19324:19326 transaction 3106397 out, still active
+[17092.168519] binder: release 19327:19329 transaction 3107020 out, still active
+[17101.721796] binder: release 19331:19333 transaction 3107574 out, still active
+[17111.810218] binder: release 19334:19336 transaction 3108191 out, still active
+[17121.687980] binder: release 19337:19339 transaction 3108795 out, still active
+[17131.689731] binder: release 19341:19343 transaction 3109401 out, still active
+[17141.916282] binder: release 19344:19346 transaction 3110026 out, still active
+[17151.670945] binder: release 19353:19355 transaction 3110634 out, still active
+[17161.831521] binder: release 19356:19358 transaction 3111223 out, still active
+[17171.894252] binder: release 19361:19363 transaction 3111815 out, still active
+[17181.770581] binder: release 19367:19369 transaction 3112399 out, still active
+[17191.788408] binder: release 19370:19372 transaction 3112975 out, still active
+[17197.539401] binder: release 19373:19375 transaction 3113515 out, still active
+[17211.777636] binder: release 19379:19384 transaction 3114107 out, still active
+[17221.771130] binder: release 19385:19387 transaction 3114710 out, still active
+[17231.652886] binder: release 19388:19390 transaction 3115311 out, still active
+[17241.671423] binder: release 19396:19398 transaction 3115921 out, still active
+[17251.806805] binder: release 19400:19402 transaction 3116520 out, still active
+[17261.704182] binder: release 19403:19405 transaction 3117096 out, still active
+[17271.932453] binder: release 19407:19409 transaction 3117700 out, still active
+[17281.741251] binder: release 19412:19414 transaction 3118267 out, still active
+[17291.918060] binder: release 19417:19419 transaction 3118876 out, still active
+[17302.456717] binder: release 19420:19422 transaction 3119508 out, still active
+[17311.618402] binder: release 19423:19425 transaction 3120079 out, still active
+[17321.883292] binder: release 19426:19429 transaction 3120706 out, still active
+[17332.043356] binder: release 19430:19432 transaction 3121319 out, still active
+[17341.812643] binder: release 19433:19435 transaction 3121899 out, still active
+[17351.990439] binder: release 19436:19438 transaction 3122506 out, still active
+[17364.128840] binder: release 19439:19441 transaction 3123102 out, still active
+[17374.222932] binder: release 19442:19444 transaction 3123714 out, still active
+[17381.038137] binder: release 19446:19448 transaction 3124165 out, still active
+[17400.881235] healthd: battery l=100 v=5000 t=25.0 h=2 st=4 c=900000 fc=3000000 cc=10 chg=
+[17402.090505] binder: release 19452:19454 transaction 3125348 out, still active
+[17412.386140] healthd: battery l=100 v=5000 t=25.0 h=2 st=4 c=900000 fc=3000000 cc=10 chg=
+[17424.482706] healthd: battery l=100 v=5000 t=25.0 h=2 st=4 c=900000 fc=3000000 cc=10 chg=
