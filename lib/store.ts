@@ -86,6 +86,21 @@ interface PostsState {
   addPost: (caption: string, bgColor: string) => Promise<void>;
 }
 
+async function getFriendIds(userId: string): Promise<string[]> {
+  const { data } = await supabase
+    .from("friendships")
+    .select("requester_id, addressee_id")
+    .eq("status", "accepted")
+    .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
+
+  if (!data) return [userId];
+  const ids = data.map((f) =>
+    f.requester_id === userId ? f.addressee_id : f.requester_id
+  );
+  ids.push(userId);
+  return [...new Set(ids)];
+}
+
 export const usePostsStore = create<PostsState>((set, get) => ({
   posts: [],
   loading: true,
@@ -96,9 +111,19 @@ export const usePostsStore = create<PostsState>((set, get) => ({
   fetchPosts: async (reset = true) => {
     if (reset) set({ loading: true });
 
+    const { session } = useAuthStore.getState();
+    const userId = session?.user?.id;
+    if (!userId) {
+      set({ posts: [], loading: false, hasMore: false });
+      return;
+    }
+
+    const friendIds = await getFriendIds(userId);
+
     const { data } = await supabase
       .from("posts")
       .select("*, profiles:user_id(id, username, avatar_url)")
+      .in("user_id", friendIds)
       .order("created_at", { ascending: false })
       .limit(PAGE_SIZE);
 
@@ -116,11 +141,18 @@ export const usePostsStore = create<PostsState>((set, get) => ({
     const lastPost = posts[posts.length - 1];
     if (!lastPost) return;
 
+    const { session } = useAuthStore.getState();
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    const friendIds = await getFriendIds(userId);
+
     set({ loading: true });
 
     const { data } = await supabase
       .from("posts")
       .select("*, profiles:user_id(id, username, avatar_url)")
+      .in("user_id", friendIds)
       .order("created_at", { ascending: false })
       .lt("created_at", lastPost.created_at)
       .limit(PAGE_SIZE);
@@ -154,26 +186,46 @@ export const usePostsStore = create<PostsState>((set, get) => ({
 
 // --- Friends Store ---
 interface FriendsState {
-  pending: Friendship[];
+  friends: Friendship[];
+  pendingIncoming: Friendship[];
+  pendingOutgoing: Friendship[];
   searchResults: Profile[];
   searching: boolean;
+  loadingFriends: boolean;
   loadingPending: boolean;
   reset: () => void;
   searchUsers: (query: string) => Promise<void>;
   clearSearch: () => void;
-  fetchPending: () => Promise<void>;
+  fetchFriends: () => Promise<void>;
+  fetchPendingIncoming: () => Promise<void>;
+  fetchPendingOutgoing: () => Promise<void>;
+  fetchAll: () => Promise<void>;
   sendRequest: (userId: string) => Promise<{ error: string | null }>;
   acceptRequest: (id: string) => Promise<void>;
   rejectRequest: (id: string) => Promise<void>;
+  removeFriend: (id: string) => Promise<void>;
+  cancelRequest: (id: string) => Promise<void>;
 }
 
 export const useFriendsStore = create<FriendsState>((set, get) => ({
-  pending: [],
+  friends: [],
+  pendingIncoming: [],
+  pendingOutgoing: [],
   searchResults: [],
   searching: false,
+  loadingFriends: false,
   loadingPending: false,
 
-  reset: () => set({ pending: [], searchResults: [], searching: false, loadingPending: false }),
+  reset: () =>
+    set({
+      friends: [],
+      pendingIncoming: [],
+      pendingOutgoing: [],
+      searchResults: [],
+      searching: false,
+      loadingFriends: false,
+      loadingPending: false,
+    }),
 
   searchUsers: async (query) => {
     if (!query.trim()) {
@@ -196,7 +248,30 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
   clearSearch: () => set({ searchResults: [], searching: false }),
 
-  fetchPending: async () => {
+  fetchFriends: async () => {
+    set({ loadingFriends: true });
+    const { session } = useAuthStore.getState();
+    if (!session?.user) return;
+
+    const { data: asRequester } = await supabase
+      .from("friendships")
+      .select("*, profiles:addressee_id(id, username, avatar_url, created_at)")
+      .eq("requester_id", session.user.id)
+      .eq("status", "accepted");
+
+    const { data: asAddressee } = await supabase
+      .from("friendships")
+      .select("*, profiles:requester_id(id, username, avatar_url, created_at)")
+      .eq("addressee_id", session.user.id)
+      .eq("status", "accepted");
+
+    const all = [...((asRequester as Friendship[]) ?? []), ...((asAddressee as Friendship[]) ?? [])];
+    all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+    set({ friends: all, loadingFriends: false });
+  },
+
+  fetchPendingIncoming: async () => {
     set({ loadingPending: true });
     const { session } = useAuthStore.getState();
     if (!session?.user) return;
@@ -208,7 +283,29 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       .eq("status", "pending")
       .order("created_at", { ascending: false });
 
-    set({ pending: (data as Friendship[]) ?? [], loadingPending: false });
+    set({ pendingIncoming: (data as Friendship[]) ?? [], loadingPending: false });
+  },
+
+  fetchPendingOutgoing: async () => {
+    const { session } = useAuthStore.getState();
+    if (!session?.user) return;
+
+    const { data } = await supabase
+      .from("friendships")
+      .select("*, profiles:addressee_id(id, username, avatar_url, created_at)")
+      .eq("requester_id", session.user.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+
+    set({ pendingOutgoing: (data as Friendship[]) ?? [] });
+  },
+
+  fetchAll: async () => {
+    await Promise.all([
+      get().fetchFriends(),
+      get().fetchPendingIncoming(),
+      get().fetchPendingOutgoing(),
+    ]);
   },
 
   sendRequest: async (userId) => {
@@ -220,6 +317,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       addressee_id: userId,
     });
 
+    if (!error) {
+      await get().fetchPendingOutgoing();
+    }
+
     return { error: error?.message ?? null };
   },
 
@@ -230,15 +331,32 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       .eq("id", id);
 
     set((state) => ({
-      pending: state.pending.filter((f) => f.id !== id),
+      pendingIncoming: state.pendingIncoming.filter((f) => f.id !== id),
     }));
+    await get().fetchFriends();
   },
 
   rejectRequest: async (id) => {
     await supabase.from("friendships").delete().eq("id", id);
 
     set((state) => ({
-      pending: state.pending.filter((f) => f.id !== id),
+      pendingIncoming: state.pendingIncoming.filter((f) => f.id !== id),
+    }));
+  },
+
+  removeFriend: async (id) => {
+    await supabase.from("friendships").delete().eq("id", id);
+
+    set((state) => ({
+      friends: state.friends.filter((f) => f.id !== id),
+    }));
+  },
+
+  cancelRequest: async (id) => {
+    await supabase.from("friendships").delete().eq("id", id);
+
+    set((state) => ({
+      pendingOutgoing: state.pendingOutgoing.filter((f) => f.id !== id),
     }));
   },
 }));

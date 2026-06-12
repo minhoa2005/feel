@@ -13,32 +13,42 @@ import { Avatar } from "@/components/Avatar";
 import { SkeletonRow } from "@/components/Skeleton";
 import { useFriendsStore, useAuthStore } from "@/lib/store";
 import { useTheme } from "@/lib/theme";
+import { useResponsiveMetrics } from "@/lib/responsive";
 import { timeAgo, hapticImpact, hapticNotification } from "@/lib/utils";
 import type { Friendship, Profile } from "@/lib/types";
+
+type Tab = "friends" | "incoming" | "outgoing";
 
 export default function FriendsScreen() {
   const { session } = useAuthStore();
   const { colors } = useTheme();
+  const metrics = useResponsiveMetrics();
   const myId = session?.user?.id;
   const {
-    pending,
+    friends,
+    pendingIncoming,
+    pendingOutgoing,
     searchResults,
     searching,
+    loadingFriends,
     loadingPending,
     searchUsers,
     clearSearch,
-    fetchPending,
+    fetchAll,
     sendRequest,
     acceptRequest,
     rejectRequest,
+    removeFriend,
+    cancelRequest,
   } = useFriendsStore();
 
   const [query, setQuery] = useState("");
   const [sentIds, setSentIds] = useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = useState<Tab>("friends");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    fetchPending();
+    fetchAll();
   }, []);
 
   const handleSearch = useCallback(
@@ -76,44 +86,85 @@ export default function FriendsScreen() {
     hapticImpact("medium");
   };
 
+  const handleRemoveFriend = async (id: string) => {
+    await removeFriend(id);
+    hapticImpact("medium");
+  };
+
+  const handleCancelRequest = async (id: string) => {
+    await cancelRequest(id);
+    hapticImpact("medium");
+  };
+
   const showSearch = query.trim().length > 0;
+
+  const renderTabButton = (tab: Tab, label: string, count: number) => (
+    <TouchableOpacity
+      onPress={() => setActiveTab(tab)}
+      style={{
+        flex: 1,
+        paddingVertical: metrics.space.sm,
+        alignItems: "center",
+        borderBottomWidth: 2,
+        borderBottomColor: activeTab === tab ? colors.primary : "transparent",
+      }}
+    >
+      <Text
+        style={{
+          fontSize: metrics.font.sm,
+          fontWeight: activeTab === tab ? "700" : "500",
+          color: activeTab === tab ? colors.primary : colors.textSecondary,
+        }}
+      >
+        {label}
+        {count > 0 && (
+          <Text style={{ color: colors.textMuted, fontWeight: "400" }}>
+            {" "}
+            ({count})
+          </Text>
+        )}
+      </Text>
+    </TouchableOpacity>
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
       {/* Top bar */}
       <View
         style={{
+          width: metrics.contentWidth,
+          minHeight: metrics.topBarHeight,
+          alignSelf: "center",
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          paddingHorizontal: 20,
-          paddingVertical: 12,
+          paddingVertical: metrics.space.sm,
         }}
       >
-        <TouchableOpacity onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+        <TouchableOpacity onPress={() => router.back()} style={{ width: metrics.iconButton, height: metrics.iconButton, borderRadius: metrics.iconButton / 2, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name="arrow-back" size={metrics.font.xl} color={colors.text} />
         </TouchableOpacity>
-        <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>
+        <Text style={{ fontSize: metrics.font.lg, fontWeight: "700", color: colors.text }}>
           Friends
         </Text>
-        <View style={{ width: 24 }} />
+        <View style={{ width: metrics.iconButton }} />
       </View>
 
       {/* Search input */}
-      <View style={{ paddingHorizontal: 20, marginBottom: 16 }}>
+      <View style={{ width: metrics.contentWidth, alignSelf: "center", marginBottom: metrics.space.md }}>
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
             backgroundColor: colors.inputBg,
-            borderRadius: 14,
+            borderRadius: metrics.radius.md,
             borderWidth: 1.5,
             borderColor: colors.border,
-            paddingHorizontal: 14,
-            height: 48,
+            paddingHorizontal: metrics.space.sm,
+            minHeight: metrics.topBarHeight - metrics.space.sm,
           }}
         >
-          <Ionicons name="search" size={20} color={colors.textMuted} />
+          <Ionicons name="search" size={metrics.font.lg} color={colors.textMuted} />
           <TextInput
             value={query}
             onChangeText={handleSearch}
@@ -123,14 +174,14 @@ export default function FriendsScreen() {
             autoCorrect={false}
             style={{
               flex: 1,
-              marginLeft: 10,
-              fontSize: 16,
+              marginLeft: metrics.space.xs,
+              fontSize: metrics.font.md,
               color: colors.text,
             }}
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => handleSearch("")}>
-              <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+              <Ionicons name="close-circle" size={metrics.font.lg} color={colors.textMuted} />
             </TouchableOpacity>
           )}
         </View>
@@ -140,14 +191,14 @@ export default function FriendsScreen() {
       {showSearch ? (
         /* Search results */
         searching ? (
-          <View style={{ paddingHorizontal: 20, gap: 8 }}>
+          <View style={{ width: metrics.contentWidth, alignSelf: "center", gap: metrics.space.xs }}>
             {Array.from({ length: 3 }).map((_, i) => (
               <SkeletonRow key={i} />
             ))}
           </View>
         ) : searchResults.length === 0 ? (
-          <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 32 }}>
-            <Text style={{ color: colors.textMuted, fontSize: 15, textAlign: "center" }}>
+          <View style={{ width: metrics.contentWidth, alignSelf: "center", alignItems: "center", marginTop: metrics.space.xxl }}>
+            <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, textAlign: "center" }}>
               No users found
             </Text>
           </View>
@@ -155,52 +206,139 @@ export default function FriendsScreen() {
           <FlatList
             data={searchResults}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
-            ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+            contentContainerStyle={{ width: metrics.contentWidth, alignSelf: "center", paddingBottom: metrics.space.xxl }}
+            ItemSeparatorComponent={() => <View style={{ height: metrics.space.xs }} />}
             renderItem={({ item }) => (
               <SearchResultRow
                 profile={item}
-                sent={sentIds.has(item.id)}
+                sent={sentIds.has(item.id) || pendingOutgoing.some((p) => p.addressee_id === item.id)}
+                isFriend={friends.some((f) => {
+                  const friendId = f.requester_id === myId ? f.addressee_id : f.requester_id;
+                  return friendId === item.id;
+                })}
                 onAdd={() => handleSendRequest(item.id)}
               />
             )}
           />
         )
       ) : (
-        /* Pending requests */
-        loadingPending ? (
-          <View style={{ paddingHorizontal: 20, gap: 8 }}>
-            {Array.from({ length: 3 }).map((_, i) => (
-              <SkeletonRow key={i} />
-            ))}
+        <>
+          {/* Tabs */}
+          <View
+            style={{
+              flexDirection: "row",
+              width: metrics.contentWidth,
+              alignSelf: "center",
+              marginBottom: metrics.space.md,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.border,
+            }}
+          >
+            {renderTabButton("friends", "Friends", friends.length)}
+            {renderTabButton("incoming", "Incoming", pendingIncoming.length)}
+            {renderTabButton("outgoing", "Sent", pendingOutgoing.length)}
           </View>
-        ) : pending.length === 0 ? (
-          <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 32 }}>
-            <Ionicons name="people-outline" size={48} color={colors.border} />
-            <Text style={{ color: colors.textMuted, fontSize: 15, marginTop: 12, textAlign: "center" }}>
-              No pending requests
-            </Text>
-          </View>
-        ) : (
-          <FlatList
-            data={pending}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
-            ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
-            ListHeaderComponent={
-              <Text style={{ fontSize: 14, fontWeight: "600", color: colors.textSecondary, marginBottom: 8 }}>
-                Waiting for your response
-              </Text>
-            }
-            renderItem={({ item }) => (
-              <PendingRow
-                friendship={item}
-                onAccept={() => handleAccept(item.id)}
-                onReject={() => handleReject(item.id)}
+
+          {/* Tab content */}
+          {activeTab === "friends" && (
+            loadingFriends ? (
+              <View style={{ width: metrics.contentWidth, alignSelf: "center", gap: metrics.space.xs }}>
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <SkeletonRow key={i} />
+                ))}
+              </View>
+            ) : friends.length === 0 ? (
+              <View style={{ width: metrics.contentWidth, alignSelf: "center", alignItems: "center", marginTop: metrics.space.xxl }}>
+                <Ionicons name="people-outline" size={metrics.profileAvatar * 0.7} color={colors.border} />
+                <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, marginTop: metrics.space.sm, textAlign: "center" }}>
+                  No friends yet
+                </Text>
+                <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: metrics.space.xs, textAlign: "center" }}>
+                  Search for users to add friends
+                </Text>
+              </View>
+            ) : (
+              <FlatList
+                data={friends}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ width: metrics.contentWidth, alignSelf: "center", paddingBottom: metrics.space.xxl }}
+                ItemSeparatorComponent={() => <View style={{ height: metrics.space.xs }} />}
+                renderItem={({ item }) => (
+                  <FriendRow
+                    friendship={item}
+                    myId={myId!}
+                    onRemove={() => handleRemoveFriend(item.id)}
+                  />
+                )}
               />
-            )}
-          />
-        )
+            )
+          )}
+
+          {activeTab === "incoming" && (
+            loadingPending ? (
+              <View style={{ width: metrics.contentWidth, alignSelf: "center", gap: metrics.space.xs }}>
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <SkeletonRow key={i} />
+                ))}
+              </View>
+            ) : pendingIncoming.length === 0 ? (
+              <View style={{ width: metrics.contentWidth, alignSelf: "center", alignItems: "center", marginTop: metrics.space.xxl }}>
+                <Ionicons name="mail-outline" size={metrics.profileAvatar * 0.7} color={colors.border} />
+                <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, marginTop: metrics.space.sm, textAlign: "center" }}>
+                  No pending requests
+                </Text>
+              </View>
+            ) : (
+              <FlatList
+                data={pendingIncoming}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ width: metrics.contentWidth, alignSelf: "center", paddingBottom: metrics.space.xxl }}
+                ItemSeparatorComponent={() => <View style={{ height: metrics.space.xs }} />}
+                ListHeaderComponent={
+                  <Text style={{ fontSize: metrics.font.sm, fontWeight: "600", color: colors.textSecondary, marginBottom: metrics.space.xs }}>
+                    Waiting for your response
+                  </Text>
+                }
+                renderItem={({ item }) => (
+                  <PendingIncomingRow
+                    friendship={item}
+                    onAccept={() => handleAccept(item.id)}
+                    onReject={() => handleReject(item.id)}
+                  />
+                )}
+              />
+            )
+          )}
+
+          {activeTab === "outgoing" && (
+            pendingOutgoing.length === 0 ? (
+              <View style={{ width: metrics.contentWidth, alignSelf: "center", alignItems: "center", marginTop: metrics.space.xxl }}>
+                <Ionicons name="paper-plane-outline" size={metrics.profileAvatar * 0.7} color={colors.border} />
+                <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, marginTop: metrics.space.sm, textAlign: "center" }}>
+                  No sent requests
+                </Text>
+              </View>
+            ) : (
+              <FlatList
+                data={pendingOutgoing}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ width: metrics.contentWidth, alignSelf: "center", paddingBottom: metrics.space.xxl }}
+                ItemSeparatorComponent={() => <View style={{ height: metrics.space.xs }} />}
+                ListHeaderComponent={
+                  <Text style={{ fontSize: metrics.font.sm, fontWeight: "600", color: colors.textSecondary, marginBottom: metrics.space.xs }}>
+                    Waiting for their response
+                  </Text>
+                }
+                renderItem={({ item }) => (
+                  <PendingOutgoingRow
+                    friendship={item}
+                    onCancel={() => handleCancelRequest(item.id)}
+                  />
+                )}
+              />
+            )
+          )}
+        </>
       )}
     </SafeAreaView>
   );
@@ -209,58 +347,124 @@ export default function FriendsScreen() {
 function SearchResultRow({
   profile,
   sent,
+  isFriend,
   onAdd,
 }: {
   profile: Profile;
   sent: boolean;
+  isFriend: boolean;
   onAdd: () => void;
 }) {
   const { colors } = useTheme();
+  const metrics = useResponsiveMetrics();
   return (
     <View
       style={{
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: colors.surface,
-        borderRadius: 14,
-        padding: 14,
+        borderRadius: metrics.radius.md,
+        padding: metrics.space.sm,
         borderWidth: 1,
         borderColor: colors.borderLight,
       }}
     >
-      <Avatar username={profile.username} size={40} />
-      <Text style={{ flex: 1, marginLeft: 12, fontSize: 16, fontWeight: "600", color: colors.text }}>
+      <Avatar username={profile.username} size={metrics.iconButton} />
+      <Text style={{ flex: 1, marginLeft: metrics.space.sm, fontSize: metrics.font.md, fontWeight: "600", color: colors.text }} numberOfLines={1}>
         @{profile.username}
       </Text>
-      {sent ? (
+      {isFriend ? (
         <View
           style={{
             backgroundColor: colors.surfaceSecondary,
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            borderRadius: 10,
+            paddingHorizontal: metrics.space.md,
+            paddingVertical: metrics.space.xs,
+            borderRadius: metrics.radius.sm,
           }}
         >
-          <Text style={{ color: colors.textMuted, fontSize: 14, fontWeight: "600" }}>Sent</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: metrics.font.sm, fontWeight: "600" }}>Friends</Text>
+        </View>
+      ) : sent ? (
+        <View
+          style={{
+            backgroundColor: colors.surfaceSecondary,
+            paddingHorizontal: metrics.space.md,
+            paddingVertical: metrics.space.xs,
+            borderRadius: metrics.radius.sm,
+          }}
+        >
+          <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, fontWeight: "600" }}>Sent</Text>
         </View>
       ) : (
         <TouchableOpacity
           onPress={onAdd}
           style={{
             backgroundColor: colors.primary,
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            borderRadius: 10,
+            paddingHorizontal: metrics.space.md,
+            paddingVertical: metrics.space.xs,
+            borderRadius: metrics.radius.sm,
           }}
         >
-          <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600" }}>Add</Text>
+          <Text style={{ color: "#fff", fontSize: metrics.font.sm, fontWeight: "600" }}>Add</Text>
         </TouchableOpacity>
       )}
     </View>
   );
 }
 
-function PendingRow({
+function FriendRow({
+  friendship,
+  myId,
+  onRemove,
+}: {
+  friendship: Friendship;
+  myId: string;
+  onRemove: () => void;
+}) {
+  const { colors } = useTheme();
+  const metrics = useResponsiveMetrics();
+  
+  const friendId = friendship.requester_id === myId ? friendship.addressee_id : friendship.requester_id;
+  const friendKey = friendship.requester_id === myId ? "addressee_id" : "requester_id";
+  const username = (friendship.profiles as any)?.[friendKey]?.username ?? "user";
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: colors.surface,
+        borderRadius: metrics.radius.md,
+        padding: metrics.space.sm,
+        borderWidth: 1,
+        borderColor: colors.borderLight,
+      }}
+    >
+      <Avatar username={username} size={metrics.iconButton} />
+      <View style={{ flex: 1, marginLeft: metrics.space.sm }}>
+        <Text style={{ fontSize: metrics.font.md, fontWeight: "600", color: colors.text }} numberOfLines={1}>
+          @{username}
+        </Text>
+        <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: 2 }}>
+          Friends since {timeAgo(friendship.created_at)}
+        </Text>
+      </View>
+      <TouchableOpacity
+        onPress={onRemove}
+        style={{
+          backgroundColor: colors.surfaceSecondary,
+          paddingHorizontal: metrics.space.md,
+          paddingVertical: metrics.space.xs,
+          borderRadius: metrics.radius.sm,
+        }}
+      >
+        <Text style={{ color: colors.textSecondary, fontSize: metrics.font.sm, fontWeight: "600" }}>Remove</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function PendingIncomingRow({
   friendship,
   onAccept,
   onReject,
@@ -270,6 +474,7 @@ function PendingRow({
   onReject: () => void;
 }) {
   const { colors } = useTheme();
+  const metrics = useResponsiveMetrics();
   const username = friendship.profiles?.username ?? "user";
 
   return (
@@ -278,18 +483,18 @@ function PendingRow({
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: colors.surface,
-        borderRadius: 14,
-        padding: 14,
+        borderRadius: metrics.radius.md,
+        padding: metrics.space.sm,
         borderWidth: 1,
         borderColor: colors.borderLight,
       }}
     >
-      <Avatar username={username} size={40} />
-      <View style={{ flex: 1, marginLeft: 12 }}>
-        <Text style={{ fontSize: 16, fontWeight: "600", color: colors.text }}>
+      <Avatar username={username} size={metrics.iconButton} />
+      <View style={{ flex: 1, marginLeft: metrics.space.sm }}>
+        <Text style={{ fontSize: metrics.font.md, fontWeight: "600", color: colors.text }} numberOfLines={1}>
           @{username}
         </Text>
-        <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+        <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: 2 }}>
           {timeAgo(friendship.created_at)}
         </Text>
       </View>
@@ -297,26 +502,73 @@ function PendingRow({
         onPress={onAccept}
         style={{
           backgroundColor: colors.primary,
-          paddingHorizontal: 14,
-          paddingVertical: 8,
-          borderRadius: 10,
-          marginRight: 8,
+          paddingHorizontal: metrics.space.sm,
+          paddingVertical: metrics.space.xs,
+          borderRadius: metrics.radius.sm,
+          marginRight: metrics.space.xs,
         }}
       >
-        <Ionicons name="checkmark" size={18} color="#fff" />
+        <Ionicons name="checkmark" size={metrics.font.lg} color="#fff" />
       </TouchableOpacity>
       <TouchableOpacity
         onPress={onReject}
         style={{
           backgroundColor: colors.surfaceSecondary,
-          width: 36,
-          height: 36,
-          borderRadius: 10,
+          width: metrics.iconButton * 0.9,
+          height: metrics.iconButton * 0.9,
+          borderRadius: metrics.radius.sm,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Ionicons name="close" size={18} color={colors.textSecondary} />
+        <Ionicons name="close" size={metrics.font.lg} color={colors.textSecondary} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function PendingOutgoingRow({
+  friendship,
+  onCancel,
+}: {
+  friendship: Friendship;
+  onCancel: () => void;
+}) {
+  const { colors } = useTheme();
+  const metrics = useResponsiveMetrics();
+  const username = friendship.profiles?.username ?? "user";
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: colors.surface,
+        borderRadius: metrics.radius.md,
+        padding: metrics.space.sm,
+        borderWidth: 1,
+        borderColor: colors.borderLight,
+      }}
+    >
+      <Avatar username={username} size={metrics.iconButton} />
+      <View style={{ flex: 1, marginLeft: metrics.space.sm }}>
+        <Text style={{ fontSize: metrics.font.md, fontWeight: "600", color: colors.text }} numberOfLines={1}>
+          @{username}
+        </Text>
+        <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: 2 }}>
+          Sent {timeAgo(friendship.created_at)}
+        </Text>
+      </View>
+      <TouchableOpacity
+        onPress={onCancel}
+        style={{
+          backgroundColor: colors.surfaceSecondary,
+          paddingHorizontal: metrics.space.md,
+          paddingVertical: metrics.space.xs,
+          borderRadius: metrics.radius.sm,
+        }}
+      >
+        <Text style={{ color: colors.textSecondary, fontSize: metrics.font.sm, fontWeight: "600" }}>Cancel</Text>
       </TouchableOpacity>
     </View>
   );

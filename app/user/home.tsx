@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -32,12 +31,10 @@ import { Avatar } from "@/components/Avatar";
 import { Skeleton } from "@/components/Skeleton";
 import { usePostsStore, useAuthStore } from "@/lib/store";
 import { useTheme } from "@/lib/theme";
+import { useResponsiveMetrics, type ResponsiveMetrics } from "@/lib/responsive";
 import { timeAgo, hapticImpact, hapticNotification, hapticSelection } from "@/lib/utils";
 import type { Post } from "@/lib/types";
 
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
-const CARD_SIZE = Math.min(SCREEN_W - 48, SCREEN_H * 0.38);
-const SWIPE_THRESHOLD = 80;
 const MAX_CHARS = 280;
 const LOAD_AHEAD = 3;
 
@@ -50,6 +47,7 @@ export default function HomeScreen() {
   const { posts, loading, hasMore, fetchPosts, loadMore, addPost } = usePostsStore();
   const { session, profile } = useAuthStore();
   const { colors } = useTheme();
+  const metrics = useResponsiveMetrics();
   const myId = session?.user?.id;
   const username = profile?.username ?? "user";
 
@@ -120,9 +118,19 @@ export default function HomeScreen() {
           style={{ flex: 1 }}
         >
           {/* Top bar — avatar left, friends button right */}
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 12 }}>
+          <View
+            style={{
+              width: metrics.contentWidth,
+              minHeight: metrics.topBarHeight,
+              alignSelf: "center",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingVertical: metrics.space.sm,
+            }}
+          >
             <TouchableOpacity onPress={() => router.push("/user/profile")}>
-              <Avatar username={username} size={42} />
+              <Avatar username={username} size={metrics.avatar} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => {
@@ -130,9 +138,9 @@ export default function HomeScreen() {
                 router.push("/user/friends");
               }}
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 21,
+                width: metrics.avatar,
+                height: metrics.avatar,
+                borderRadius: metrics.avatar / 2,
                 backgroundColor: colors.surface,
                 borderWidth: 1.5,
                 borderColor: colors.border,
@@ -140,7 +148,7 @@ export default function HomeScreen() {
                 justifyContent: "center",
               }}
             >
-              <Ionicons name="people-outline" size={22} color="#6C5CE7" />
+              <Ionicons name="people-outline" size={metrics.font.xl} color="#6C5CE7" />
             </TouchableOpacity>
           </View>
 
@@ -148,10 +156,10 @@ export default function HomeScreen() {
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
             {loading && posts.length === 0 ? (
               <View style={{ alignItems: "center" }}>
-                <Skeleton width={CARD_SIZE} height={CARD_SIZE} borderRadius={24} />
-                <View style={{ flexDirection: "row", gap: 6, marginTop: 16 }}>
+                <Skeleton width={metrics.cardSize} height={metrics.cardSize} borderRadius={metrics.radius.xl} />
+                <View style={{ flexDirection: "row", gap: metrics.space.xs, marginTop: metrics.space.md }}>
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} width={i === 0 ? 20 : 6} height={6} borderRadius={3} />
+                    <Skeleton key={i} width={i === 0 ? metrics.space.lg : metrics.space.xs} height={metrics.space.xs} borderRadius={metrics.space.xs / 2} />
                   ))}
                 </View>
               </View>
@@ -164,6 +172,7 @@ export default function HomeScreen() {
                   canSwipeLeft={currentIndex < items.length - 1}
                   canSwipeRight={currentIndex > 0}
                   onTap={handleCardTap}
+                  metrics={metrics}
                 >
                   {isCompose ? (
                     <BlankFace
@@ -175,39 +184,40 @@ export default function HomeScreen() {
                       cardColor={cardColor}
                       setCardColor={setCardColor}
                       inputRef={inputRef}
+                      metrics={metrics}
                     />
                   ) : (
-                    <PostFace post={currentPost!} />
+                    <PostFace post={currentPost!} metrics={metrics} />
                   )}
                 </SwipeCard>
 
                 {/* Username + time under card */}
                 {!isCompose && currentPost && (
-                  <View style={{ alignItems: "center", marginTop: 16 }}>
-                    <Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: "500" }}>
+                  <View style={{ alignItems: "center", marginTop: metrics.space.md }}>
+                    <Text style={{ color: colors.textSecondary, fontSize: metrics.font.sm, fontWeight: "500" }}>
                       @{displayUsername}
                     </Text>
-                    <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+                    <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: 2 }}>
                       {timeAgo(currentPost.created_at)}
                     </Text>
                   </View>
                 )}
 
                 {/* Page indicator */}
-                <View style={{ flexDirection: "row", gap: 6, marginTop: 12 }}>
+                <View style={{ flexDirection: "row", gap: metrics.space.xs, marginTop: metrics.space.sm }}>
                   {items.slice(0, 15).map((_, i) => (
                     <View
                       key={i}
                       style={{
-                        width: i === currentIndex ? 20 : 6,
-                        height: 6,
-                        borderRadius: 3,
+                        width: i === currentIndex ? metrics.space.lg : metrics.space.xs,
+                        height: metrics.space.xs,
+                        borderRadius: metrics.space.xs / 2,
                         backgroundColor: i === currentIndex ? colors.text : colors.border,
                       }}
                     />
                   ))}
                   {items.length > 15 && (
-                    <Text style={{ color: colors.textMuted, fontSize: 11, marginLeft: 4 }}>
+                    <Text style={{ color: colors.textMuted, fontSize: metrics.font.xxs, marginLeft: metrics.space.xxs }}>
                       +{items.length - 15}
                     </Text>
                   )}
@@ -215,7 +225,7 @@ export default function HomeScreen() {
 
                 {/* Loading more indicator */}
                 {loading && posts.length > 0 && (
-                  <ActivityIndicator size="small" color={colors.textMuted} style={{ marginTop: 8 }} />
+                  <ActivityIndicator size="small" color={colors.textMuted} style={{ marginTop: metrics.space.xs }} />
                 )}
               </View>
             )}
@@ -235,6 +245,7 @@ function SwipeCard({
   canSwipeLeft,
   canSwipeRight,
   onTap,
+  metrics,
   children,
 }: {
   onSwipeLeft: () => void;
@@ -242,10 +253,12 @@ function SwipeCard({
   canSwipeLeft: boolean;
   canSwipeRight: boolean;
   onTap: () => void;
+  metrics: ResponsiveMetrics;
   children: React.ReactNode;
 }) {
   const translateX = useSharedValue(0);
   const crossedThreshold = useSharedValue(false);
+  const swipeThreshold = metrics.cardSize * 0.26;
 
   const triggerHaptic = () => {
     hapticImpact("light");
@@ -266,21 +279,21 @@ function SwipeCard({
 
       // Fire haptic once when crossing threshold
       const absX = Math.abs(e.translationX);
-      if (absX > SWIPE_THRESHOLD && !crossedThreshold.value) {
+      if (absX > swipeThreshold && !crossedThreshold.value) {
         crossedThreshold.value = true;
         runOnJS(triggerHaptic)();
-      } else if (absX <= SWIPE_THRESHOLD && crossedThreshold.value) {
+      } else if (absX <= swipeThreshold && crossedThreshold.value) {
         crossedThreshold.value = false;
       }
     })
     .onEnd((e) => {
-      const goLeft = e.translationX < -SWIPE_THRESHOLD && canSwipeLeft;
-      const goRight = e.translationX > SWIPE_THRESHOLD && canSwipeRight;
+      const goLeft = e.translationX < -swipeThreshold && canSwipeLeft;
+      const goRight = e.translationX > swipeThreshold && canSwipeRight;
       crossedThreshold.value = false;
 
       if (goLeft || goRight) {
         const dir = goLeft ? -1 : 1;
-        translateX.value = withTiming(dir * SCREEN_W, {
+        translateX.value = withTiming(dir * metrics.width, {
           duration: 200,
           easing: Easing.out(Easing.quad),
         });
@@ -304,7 +317,7 @@ function SwipeCard({
       {
         rotate: `${interpolate(
           translateX.value,
-          [-SCREEN_W, 0, SCREEN_W],
+          [-metrics.width, 0, metrics.width],
           [-6, 0, 6],
           Extrapolation.CLAMP,
         )}deg`,
@@ -314,7 +327,7 @@ function SwipeCard({
 
   return (
     <GestureDetector gesture={gesture}>
-      <Animated.View style={[cardStyle, { width: CARD_SIZE, height: CARD_SIZE }]}>
+      <Animated.View style={[cardStyle, { width: metrics.cardSize, height: metrics.cardSize }]}>
         {children}
       </Animated.View>
     </GestureDetector>
@@ -333,6 +346,7 @@ function BlankFace({
   cardColor,
   setCardColor,
   inputRef,
+  metrics,
 }: {
   caption: string;
   setCaption: (s: string) => void;
@@ -342,23 +356,24 @@ function BlankFace({
   cardColor: string;
   setCardColor: (c: string) => void;
   inputRef: React.RefObject<TextInput | null>;
+  metrics: ResponsiveMetrics;
 }) {
   const charsLeft = MAX_CHARS - caption.length;
 
   return (
     <View
       style={{
-        width: CARD_SIZE,
-        height: CARD_SIZE,
+        width: metrics.cardSize,
+        height: metrics.cardSize,
         backgroundColor: cardColor,
-        borderRadius: 24,
-        padding: 20,
+        borderRadius: metrics.radius.xl,
+        padding: metrics.space.lg,
         justifyContent: "space-between",
       }}
       pointerEvents="box-none"
     >
       {/* Color picker */}
-      <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }} pointerEvents="box-none">
+      <View style={{ flexDirection: "row", gap: metrics.space.xs, marginBottom: metrics.space.sm }} pointerEvents="box-none">
         {COLORS.map((c) => (
           <TouchableOpacity
             key={c}
@@ -368,9 +383,9 @@ function BlankFace({
             }}
             style={{
               backgroundColor: c,
-              width: 22,
-              height: 22,
-              borderRadius: 11,
+              width: metrics.font.xl,
+              height: metrics.font.xl,
+              borderRadius: metrics.font.xl / 2,
               borderWidth: cardColor === c ? 2.5 : 0,
               borderColor: "#fff",
             }}
@@ -393,9 +408,9 @@ function BlankFace({
           scrollEnabled={false}
           style={{
             color: "#fff",
-            fontSize: 20,
+            fontSize: metrics.font.lg,
             fontWeight: "600",
-            lineHeight: 28,
+            lineHeight: metrics.font.lg + metrics.space.xs,
             padding: 0,
             textAlignVertical: "center",
           }}
@@ -404,22 +419,22 @@ function BlankFace({
 
       {/* Bottom */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }} pointerEvents="box-none">
-        <Text style={{ color: "rgba(255,255,255,0.4)", fontSize: 13 }}>{charsLeft}</Text>
+        <Text style={{ color: "rgba(255,255,255,0.4)", fontSize: metrics.font.xs }}>{charsLeft}</Text>
         <TouchableOpacity
           onPress={onPost}
           disabled={!canPost || posting}
           style={{
             backgroundColor: canPost ? "#fff" : "rgba(255,255,255,0.15)",
             opacity: !canPost || posting ? 0.6 : 1,
-            paddingHorizontal: 32,
-            paddingVertical: 14,
-            borderRadius: 16,
+            paddingHorizontal: metrics.space.xxl,
+            paddingVertical: metrics.space.sm,
+            borderRadius: metrics.radius.lg,
           }}
         >
           {posting ? (
             <ActivityIndicator color={cardColor} size="small" />
           ) : (
-            <Text style={{ color: canPost ? cardColor : "rgba(255,255,255,0.3)", fontWeight: "700", fontSize: 15 }}>
+            <Text style={{ color: canPost ? cardColor : "rgba(255,255,255,0.3)", fontWeight: "700", fontSize: metrics.font.sm }}>
               Post
             </Text>
           )}
@@ -432,19 +447,19 @@ function BlankFace({
 // =============================================
 // Post Face — a feeling card
 // =============================================
-function PostFace({ post }: { post: Post }) {
+function PostFace({ post, metrics }: { post: Post; metrics: ResponsiveMetrics }) {
   return (
     <View
       style={{
-        width: CARD_SIZE,
-        height: CARD_SIZE,
+        width: metrics.cardSize,
+        height: metrics.cardSize,
         backgroundColor: post.bg_color || "#6C5CE7",
-        borderRadius: 24,
-        padding: 20,
+        borderRadius: metrics.radius.xl,
+        padding: metrics.space.lg,
         justifyContent: "center",
       }}
     >
-      <Text style={{ color: "#fff", fontSize: 22, fontWeight: "600", lineHeight: 32 }}>
+      <Text style={{ color: "#fff", fontSize: metrics.font.xl, fontWeight: "600", lineHeight: metrics.font.xl + metrics.space.sm }}>
         {post.caption}
       </Text>
     </View>

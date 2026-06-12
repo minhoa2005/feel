@@ -3,6 +3,7 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuthStore, usePostsStore } from "@/lib/store";
 import { useTheme, type ThemeMode } from "@/lib/theme";
+import { useResponsiveMetrics } from "@/lib/responsive";
 import { supabase } from "@/lib/supabase";
 import type { Post } from "@/lib/types";
 import { timeAgo, hapticImpact, hapticNotification } from "@/lib/utils";
@@ -12,9 +13,9 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -26,6 +27,7 @@ export default function ProfileScreen() {
   const { profile, signOut, session, fetchProfile } = useAuthStore();
   const { posts, loading, fetchPosts } = usePostsStore();
   const { colors, isDark, themeMode, setThemeMode } = useTheme();
+  const metrics = useResponsiveMetrics();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [newUsername, setNewUsername] = useState(profile?.username ?? "");
@@ -78,53 +80,61 @@ export default function ProfileScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
+        style={{ flex: 1 }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 12 }}>
-          <TouchableOpacity onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name="arrow-back" size={22} color={colors.text} />
+        <View style={{ width: metrics.contentWidth, minHeight: metrics.topBarHeight, alignSelf: "center", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: metrics.space.sm }}>
+          <TouchableOpacity onPress={() => router.back()} style={{ width: metrics.iconButton, height: metrics.iconButton, borderRadius: metrics.iconButton / 2, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="arrow-back" size={metrics.font.xl} color={colors.text} />
           </TouchableOpacity>
-          <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>Profile</Text>
-          <TouchableOpacity onPress={handleSignOut} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.dangerBorder, alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name="log-out-outline" size={22} color={colors.danger} />
+          <Text style={{ fontSize: metrics.font.lg, fontWeight: "700", color: colors.text }}>Profile</Text>
+          <TouchableOpacity onPress={handleSignOut} style={{ width: metrics.iconButton, height: metrics.iconButton, borderRadius: metrics.iconButton / 2, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.dangerBorder, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="log-out-outline" size={metrics.font.xl} color={colors.danger} />
           </TouchableOpacity>
         </View>
 
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            width: metrics.contentWidth,
+            alignSelf: "center",
+            paddingBottom: metrics.space.xxl,
+          }}
+        >
         {/* Profile Card */}
-        <View className="items-center px-6 py-6">
-          <Avatar username={username} size={72} />
+        <View style={{ alignItems: "center", paddingVertical: metrics.space.xl }}>
+          <Avatar username={username} size={metrics.profileAvatar} />
 
           {editing ? (
-            <View style={{ marginTop: 16, width: "100%", maxWidth: 260 }}>
+            <View style={{ marginTop: metrics.space.md, width: "100%", maxWidth: metrics.contentWidth * 0.75 }}>
               <TextInput
                 value={newUsername}
                 onChangeText={setNewUsername}
-                style={{ backgroundColor: colors.inputBg, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, textAlign: "center", fontSize: 18, fontWeight: "600", borderWidth: 1, borderColor: colors.border, color: colors.text }}
+                style={{ backgroundColor: colors.inputBg, borderRadius: metrics.radius.sm, paddingHorizontal: metrics.space.md, paddingVertical: metrics.space.sm, textAlign: "center", fontSize: metrics.font.lg, fontWeight: "600", borderWidth: 1, borderColor: colors.border, color: colors.text }}
                 autoFocus
               />
-              <View style={{ flexDirection: "row", gap: 12, marginTop: 12 }}>
+              <View style={{ flexDirection: "row", gap: metrics.space.sm, marginTop: metrics.space.sm }}>
                 <TouchableOpacity
                   onPress={() => setEditing(false)}
-                  style={{ flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                  style={{ flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: metrics.radius.sm, paddingVertical: metrics.space.sm, alignItems: "center" }}
                 >
-                  <Text style={{ color: colors.textSecondary, fontWeight: "500" }}>Cancel</Text>
+                  <Text style={{ color: colors.textSecondary, fontWeight: "500", fontSize: metrics.font.sm }}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleSaveUsername}
                   disabled={saving}
-                  style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                  style={{ flex: 1, backgroundColor: colors.primary, borderRadius: metrics.radius.sm, paddingVertical: metrics.space.sm, alignItems: "center" }}
                 >
                   {saving ? (
                     <ActivityIndicator color="#fff" size="small" />
                   ) : (
-                    <Text style={{ color: "#fff", fontWeight: "500" }}>Save</Text>
+                    <Text style={{ color: "#fff", fontWeight: "500", fontSize: metrics.font.sm }}>Save</Text>
                   )}
                 </TouchableOpacity>
               </View>
             </View>
           ) : (
             <>
-              <Text style={{ fontSize: 24, fontWeight: "700", color: colors.text, marginTop: 12 }}>
+              <Text style={{ fontSize: metrics.font.xl, fontWeight: "700", color: colors.text, marginTop: metrics.space.sm }}>
                 @{username}
               </Text>
               <TouchableOpacity
@@ -132,26 +142,26 @@ export default function ProfileScreen() {
                   setNewUsername(username);
                   setEditing(true);
                 }}
-                style={{ marginTop: 8, backgroundColor: colors.surface, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.border }}
+                style={{ marginTop: metrics.space.xs, backgroundColor: colors.surface, paddingHorizontal: metrics.space.lg, paddingVertical: metrics.space.xs, borderRadius: metrics.radius.sm, borderWidth: 1, borderColor: colors.border }}
               >
-                <Text style={{ color: colors.primary, fontWeight: "500", fontSize: 14 }}>
+                <Text style={{ color: colors.primary, fontWeight: "500", fontSize: metrics.font.sm }}>
                   Edit Profile
                 </Text>
               </TouchableOpacity>
             </>
           )}
 
-          <Text style={{ color: colors.textMuted, fontSize: 14, marginTop: 12 }}>
+          <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, marginTop: metrics.space.sm }}>
             {myPosts.length} feeling{myPosts.length !== 1 ? "s" : ""} shared
           </Text>
         </View>
 
         {/* Theme Settings */}
-        <View style={{ paddingHorizontal: 24, marginBottom: 16 }}>
-          <Text style={{ fontSize: 14, fontWeight: "600", color: colors.textSecondary, marginBottom: 10 }}>
+        <View style={{ marginBottom: metrics.space.md }}>
+          <Text style={{ fontSize: metrics.font.sm, fontWeight: "600", color: colors.textSecondary, marginBottom: metrics.space.xs }}>
             Appearance
           </Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: metrics.space.xs }}>
             {(["light", "dark", "system"] as ThemeMode[]).map((mode) => {
               const isActive = themeMode === mode;
               const icon = mode === "light" ? "sunny-outline" : mode === "dark" ? "moon-outline" : "phone-portrait-outline";
@@ -164,15 +174,15 @@ export default function ProfileScreen() {
                     flex: 1,
                     alignItems: "center",
                     justifyContent: "center",
-                    paddingVertical: 12,
-                    borderRadius: 12,
+                    paddingVertical: metrics.space.sm,
+                    borderRadius: metrics.radius.sm,
                     backgroundColor: isActive ? colors.primary : colors.surface,
                     borderWidth: 1.5,
                     borderColor: isActive ? colors.primary : colors.border,
                   }}
                 >
-                  <Ionicons name={icon as any} size={20} color={isActive ? "#fff" : colors.textSecondary} />
-                  <Text style={{ fontSize: 12, fontWeight: "600", marginTop: 4, color: isActive ? "#fff" : colors.textSecondary }}>
+                  <Ionicons name={icon as any} size={metrics.font.lg} color={isActive ? "#fff" : colors.textSecondary} />
+                  <Text style={{ fontSize: metrics.font.xs, fontWeight: "600", marginTop: metrics.space.xxs, color: isActive ? "#fff" : colors.textSecondary }}>
                     {label}
                   </Text>
                 </TouchableOpacity>
@@ -182,35 +192,32 @@ export default function ProfileScreen() {
         </View>
 
         {/* Post History */}
-        <View style={{ paddingHorizontal: 24, marginBottom: 8 }}>
-          <Text style={{ fontSize: 18, fontWeight: "600", color: colors.textSecondary }}>
+        <View style={{ marginBottom: metrics.space.xs }}>
+          <Text style={{ fontSize: metrics.font.lg, fontWeight: "600", color: colors.textSecondary }}>
             Your Feelings
           </Text>
         </View>
 
         {loading ? (
-          <View style={{ paddingHorizontal: 24, gap: 10 }}>
+          <View style={{ gap: metrics.space.xs }}>
             {Array.from({ length: 3 }).map((_, i) => (
               <SkeletonCard key={i} />
             ))}
           </View>
         ) : myPosts.length === 0 ? (
-          <View style={{ alignItems: "center", marginTop: 32, paddingHorizontal: 32 }}>
-            <Text style={{ color: colors.textMuted, textAlign: "center" }}>
+          <View style={{ alignItems: "center", marginTop: metrics.space.xxl }}>
+            <Text style={{ color: colors.textMuted, textAlign: "center", fontSize: metrics.font.sm }}>
               No feelings yet. Go share your vibe!
             </Text>
           </View>
         ) : (
-          <FlatList
-            data={myPosts}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-            ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-            renderItem={({ item }) => (
-              <PostHistoryCard post={item} onDelete={handleDeletePost} />
-            )}
-          />
+          <View style={{ gap: metrics.space.xs }}>
+            {myPosts.map((item) => (
+              <PostHistoryCard key={item.id} post={item} onDelete={handleDeletePost} />
+            ))}
+          </View>
         )}
+        </ScrollView>
       </KeyboardAvoidingView>
 
       <ConfirmModal
@@ -235,20 +242,21 @@ function PostHistoryCard({
   onDelete: (id: string) => void;
 }) {
   const bgColor = post.bg_color || "#6C5CE7";
+  const metrics = useResponsiveMetrics();
 
   return (
     <View
       style={{
         backgroundColor: bgColor,
-        borderRadius: 16,
-        padding: 16,
+        borderRadius: metrics.radius.lg,
+        padding: metrics.space.md,
         flexDirection: "row",
         alignItems: "center",
       }}
     >
       <View style={{ flex: 1 }}>
         <Text
-          style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}
+          style={{ color: "#fff", fontSize: metrics.font.md, fontWeight: "600" }}
           numberOfLines={2}
         >
           {post.caption}
@@ -256,8 +264,8 @@ function PostHistoryCard({
         <Text
           style={{
             color: "rgba(255,255,255,0.45)",
-            fontSize: 12,
-            marginTop: 6,
+            fontSize: metrics.font.xs,
+            marginTop: metrics.space.xs,
           }}
         >
           {timeAgo(post.created_at)}
@@ -267,17 +275,17 @@ function PostHistoryCard({
         onPress={() => onDelete(post.id)}
         style={{
           backgroundColor: "rgba(255,255,255,0.15)",
-          width: 36,
-          height: 36,
-          borderRadius: 18,
+          width: metrics.iconButton * 0.9,
+          height: metrics.iconButton * 0.9,
+          borderRadius: (metrics.iconButton * 0.9) / 2,
           alignItems: "center",
           justifyContent: "center",
-          marginLeft: 12,
+          marginLeft: metrics.space.sm,
         }}
       >
         <Ionicons
           name="trash-outline"
-          size={18}
+          size={metrics.font.lg}
           color="rgba(255,255,255,0.7)"
         />
       </TouchableOpacity>

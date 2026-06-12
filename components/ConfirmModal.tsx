@@ -1,6 +1,7 @@
 import { Modal, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/lib/theme";
+import { useResponsiveMetrics } from "@/lib/responsive";
 
 interface ConfirmModalProps {
   visible: boolean;
@@ -24,6 +25,7 @@ export function ConfirmModal({
   onCancel,
 }: ConfirmModalProps) {
   const { colors } = useTheme();
+  const metrics = useResponsiveMetrics();
 
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
@@ -33,34 +35,34 @@ export function ConfirmModal({
           backgroundColor: colors.overlay,
           justifyContent: "center",
           alignItems: "center",
-          padding: 32,
+          padding: metrics.pagePadding,
         }}
       >
         <View
           style={{
             backgroundColor: colors.surface,
-            borderRadius: 24,
-            padding: 28,
+            borderRadius: metrics.radius.xl,
+            padding: metrics.space.xl,
             width: "100%",
-            maxWidth: 320,
+            maxWidth: Math.min(metrics.contentWidth, 340),
             alignItems: "center",
           }}
         >
           {/* Icon */}
           <View
             style={{
-              width: 52,
-              height: 52,
-              borderRadius: 26,
+              width: metrics.profileAvatar * 0.72,
+              height: metrics.profileAvatar * 0.72,
+              borderRadius: (metrics.profileAvatar * 0.72) / 2,
               backgroundColor: destructive ? colors.dangerBg : colors.surfaceSecondary,
               alignItems: "center",
               justifyContent: "center",
-              marginBottom: 16,
+              marginBottom: metrics.space.md,
             }}
           >
             <Ionicons
               name={destructive ? "trash-outline" : "alert-circle-outline"}
-              size={26}
+              size={metrics.font.xl}
               color={destructive ? colors.danger : colors.textSecondary}
             />
           </View>
@@ -68,10 +70,10 @@ export function ConfirmModal({
           {/* Title */}
           <Text
             style={{
-              fontSize: 18,
+              fontSize: metrics.font.lg,
               fontWeight: "700",
               color: colors.text,
-              marginBottom: 8,
+              marginBottom: metrics.space.xs,
               textAlign: "center",
             }}
           >
@@ -81,29 +83,29 @@ export function ConfirmModal({
           {/* Message */}
           <Text
             style={{
-              fontSize: 15,
+              fontSize: metrics.font.sm,
               color: colors.textSecondary,
               textAlign: "center",
-              lineHeight: 22,
-              marginBottom: 24,
+              lineHeight: metrics.font.sm + metrics.space.xs,
+              marginBottom: metrics.space.xl,
             }}
           >
             {message}
           </Text>
 
           {/* Buttons */}
-          <View style={{ flexDirection: "row", gap: 12, width: "100%" }}>
+          <View style={{ flexDirection: "row", gap: metrics.space.sm, width: "100%" }}>
             <TouchableOpacity
               onPress={onCancel}
               style={{
                 flex: 1,
                 backgroundColor: colors.surfaceSecondary,
-                paddingVertical: 14,
-                borderRadius: 14,
+                paddingVertical: metrics.space.sm,
+                borderRadius: metrics.radius.md,
                 alignItems: "center",
               }}
             >
-              <Text style={{ fontSize: 15, fontWeight: "600", color: colors.textSecondary }}>
+              <Text style={{ fontSize: metrics.font.sm, fontWeight: "600", color: colors.textSecondary }}>
                 {cancelText}
               </Text>
             </TouchableOpacity>
@@ -112,12 +114,12 @@ export function ConfirmModal({
               style={{
                 flex: 1,
                 backgroundColor: destructive ? colors.danger : colors.primary,
-                paddingVertical: 14,
-                borderRadius: 14,
+                paddingVertical: metrics.space.sm,
+                borderRadius: metrics.radius.md,
                 alignItems: "center",
               }}
             >
-              <Text style={{ fontSize: 15, fontWeight: "600", color: "#fff" }}>
+              <Text style={{ fontSize: metrics.font.sm, fontWeight: "600", color: "#fff" }}>
                 {confirmText}
               </Text>
             </TouchableOpacity>
