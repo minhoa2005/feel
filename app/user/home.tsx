@@ -57,7 +57,6 @@ export default function HomeScreen() {
   const [posting, setPosting] = useState(false);
   const [cardColor, setCardColor] = useState(COLORS[0]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [editing, setEditing] = useState(false);
   const inputRef = useRef<TextInput>(null);
 
   useEffect(() => {
@@ -81,7 +80,6 @@ export default function HomeScreen() {
   const handlePost = async () => {
     if (!canPost) return;
     Keyboard.dismiss();
-    setEditing(false);
     setPosting(true);
     await addPost(caption.trim(), cardColor);
     hapticNotification("success");
@@ -91,7 +89,6 @@ export default function HomeScreen() {
 
   const goNext = () => {
     if (currentIndex < items.length - 1) {
-      setEditing(false);
       Keyboard.dismiss();
       setCurrentIndex(currentIndex + 1);
     }
@@ -99,17 +96,15 @@ export default function HomeScreen() {
 
   const goPrev = () => {
     if (currentIndex > 0) {
-      setEditing(false);
       Keyboard.dismiss();
       setCurrentIndex(currentIndex - 1);
     }
   };
 
   const handleCardTap = () => {
-    if (isCompose && !editing) {
+    if (isCompose) {
       hapticImpact("light");
-      setEditing(true);
-      setTimeout(() => inputRef.current?.focus(), 100);
+      inputRef.current?.focus();
     }
   };
 
@@ -119,48 +114,48 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
-      >
-        {/* Top bar — avatar left, friends button right */}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 12 }}>
-          <TouchableOpacity onPress={() => router.push("/user/profile")}>
-            <Avatar username={username} size={42} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              hapticImpact("light");
-              router.push("/user/friends");
-            }}
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 21,
-              backgroundColor: colors.surface,
-              borderWidth: 1.5,
-              borderColor: colors.border,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name="people-outline" size={22} color="#6C5CE7" />
-          </TouchableOpacity>
-        </View>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1 }}
+        >
+          {/* Top bar — avatar left, friends button right */}
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 12 }}>
+            <TouchableOpacity onPress={() => router.push("/user/profile")}>
+              <Avatar username={username} size={42} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                hapticImpact("light");
+                router.push("/user/friends");
+              }}
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+                backgroundColor: colors.surface,
+                borderWidth: 1.5,
+                borderColor: colors.border,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Ionicons name="people-outline" size={22} color="#6C5CE7" />
+            </TouchableOpacity>
+          </View>
 
-        {/* Card — centered */}
-        <View className="flex-1 items-center justify-center">
-          {loading && posts.length === 0 ? (
-            <View style={{ alignItems: "center" }}>
-              <Skeleton width={CARD_SIZE} height={CARD_SIZE} borderRadius={24} />
-              <View style={{ flexDirection: "row", gap: 6, marginTop: 16 }}>
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} width={i === 0 ? 20 : 6} height={6} borderRadius={3} />
-                ))}
+          {/* Card — centered */}
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+            {loading && posts.length === 0 ? (
+              <View style={{ alignItems: "center" }}>
+                <Skeleton width={CARD_SIZE} height={CARD_SIZE} borderRadius={24} />
+                <View style={{ flexDirection: "row", gap: 6, marginTop: 16 }}>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} width={i === 0 ? 20 : 6} height={6} borderRadius={3} />
+                  ))}
+                </View>
               </View>
-            </View>
-          ) : (
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            ) : (
               <View style={{ alignItems: "center" }}>
                 <SwipeCard
                   key={currentIndex}
@@ -179,7 +174,6 @@ export default function HomeScreen() {
                       onPost={handlePost}
                       cardColor={cardColor}
                       setCardColor={setCardColor}
-                      editing={editing}
                       inputRef={inputRef}
                     />
                   ) : (
@@ -224,10 +218,10 @@ export default function HomeScreen() {
                   <ActivityIndicator size="small" color={colors.textMuted} style={{ marginTop: 8 }} />
                 )}
               </View>
-            </TouchableWithoutFeedback>
-          )}
-        </View>
-      </KeyboardAvoidingView>
+            )}
+          </View>
+        </KeyboardAvoidingView>
+      </TouchableWithoutFeedback>
     </SafeAreaView>
   );
 }
@@ -298,7 +292,11 @@ function SwipeCard({
     });
 
   const tap = Gesture.Tap().onEnd(() => runOnJS(onTap)());
-  const gesture = Gesture.Race(pan, tap);
+  const native = Gesture.Native();
+  const gesture = Gesture.Exclusive(
+    pan,
+    Gesture.Simultaneous(tap, native),
+  );
 
   const cardStyle = useAnimatedStyle(() => ({
     transform: [
@@ -334,7 +332,6 @@ function BlankFace({
   onPost,
   cardColor,
   setCardColor,
-  editing,
   inputRef,
 }: {
   caption: string;
@@ -344,7 +341,6 @@ function BlankFace({
   onPost: () => void;
   cardColor: string;
   setCardColor: (c: string) => void;
-  editing: boolean;
   inputRef: React.RefObject<TextInput | null>;
 }) {
   const charsLeft = MAX_CHARS - caption.length;
@@ -361,27 +357,6 @@ function BlankFace({
       }}
       pointerEvents="box-none"
     >
-      {/* Hidden TextInput — off-screen, only for keyboard input */}
-      {editing && (
-        <TextInput
-          ref={inputRef}
-          value={caption}
-          onChangeText={(t) => {
-            if (t.length <= MAX_CHARS) setCaption(t);
-          }}
-          maxLength={MAX_CHARS}
-          autoFocus
-          style={{
-            position: "absolute",
-            top: -9999,
-            left: -9999,
-            width: 1,
-            height: 1,
-            opacity: 0,
-          }}
-        />
-      )}
-
       {/* Color picker */}
       <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }} pointerEvents="box-none">
         {COLORS.map((c) => (
@@ -403,18 +378,28 @@ function BlankFace({
         ))}
       </View>
 
-      {/* Text display — always a plain Text, never blocks gestures */}
+      {/* Visible TextInput */}
       <View style={{ flex: 1, justifyContent: "center" }}>
-        {caption ? (
-          <Text style={{ color: "#fff", fontSize: 20, fontWeight: "600", lineHeight: 28 }}>
-            {caption}
-            {editing && <Text style={{ color: "rgba(255,255,255,0.5)" }}>|</Text>}
-          </Text>
-        ) : (
-          <Text style={{ color: "rgba(255,255,255,0.4)", fontSize: 20 }}>
-            {editing ? "Start typing..." : "Tap to type..."}
-          </Text>
-        )}
+        <TextInput
+          ref={inputRef}
+          value={caption}
+          onChangeText={(t) => {
+            if (t.length <= MAX_CHARS) setCaption(t);
+          }}
+          maxLength={MAX_CHARS}
+          multiline
+          placeholder="Tap to type..."
+          placeholderTextColor="rgba(255,255,255,0.4)"
+          scrollEnabled={false}
+          style={{
+            color: "#fff",
+            fontSize: 20,
+            fontWeight: "600",
+            lineHeight: 28,
+            padding: 0,
+            textAlignVertical: "center",
+          }}
+        />
       </View>
 
       {/* Bottom */}
