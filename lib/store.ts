@@ -234,7 +234,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     }
     set({ searching: true });
     const { session } = useAuthStore.getState();
-    if (!session?.user) return;
+    if (!session?.user) {
+      set({ searchResults: [], searching: false });
+      return;
+    }
 
     const { data } = await supabase
       .from("profiles")
@@ -251,7 +254,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   fetchFriends: async () => {
     set({ loadingFriends: true });
     const { session } = useAuthStore.getState();
-    if (!session?.user) return;
+    if (!session?.user) {
+      set({ friends: [], loadingFriends: false });
+      return;
+    }
 
     const { data: asRequester } = await supabase
       .from("friendships")
@@ -274,7 +280,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   fetchPendingIncoming: async () => {
     set({ loadingPending: true });
     const { session } = useAuthStore.getState();
-    if (!session?.user) return;
+    if (!session?.user) {
+      set({ pendingIncoming: [], loadingPending: false });
+      return;
+    }
 
     const { data } = await supabase
       .from("friendships")
@@ -288,7 +297,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
   fetchPendingOutgoing: async () => {
     const { session } = useAuthStore.getState();
-    if (!session?.user) return;
+    if (!session?.user) {
+      set({ pendingOutgoing: [] });
+      return;
+    }
 
     const { data } = await supabase
       .from("friendships")

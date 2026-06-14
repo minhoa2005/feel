@@ -20,7 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 type Tab = "friends" | "incoming" | "outgoing";
 
 export default function FriendsScreen() {
-  const { session } = useAuthStore();
+  const { session, loading: authLoading } = useAuthStore();
   const { colors } = useTheme();
   const metrics = useResponsiveMetrics();
   const myId = session?.user?.id;
@@ -46,27 +46,38 @@ export default function FriendsScreen() {
   const [sentIds, setSentIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<Tab>("friends");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const authReady = !authLoading && !!myId;
 
   useEffect(() => {
-    fetchAll();
-  }, []);
+    if (authReady) fetchAll();
+  }, [authReady, myId, fetchAll]);
 
   const handleSearch = useCallback(
     (text: string) => {
       setQuery(text);
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-
-      if (!text.trim()) {
-        clearSearch();
-        return;
-      }
-
-      debounceRef.current = setTimeout(() => {
-        searchUsers(text.trim());
-      }, 300);
     },
-    [searchUsers, clearSearch],
+    [],
   );
+
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      clearSearch();
+      return;
+    }
+
+    if (!authReady) return;
+
+    debounceRef.current = setTimeout(() => {
+      searchUsers(trimmedQuery);
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [authReady, myId, query, searchUsers, clearSearch]);
 
   const handleSendRequest = async (userId: string) => {
     const { error } = await sendRequest(userId);
@@ -229,7 +240,7 @@ export default function FriendsScreen() {
       {/* Content */}
       {showSearch ? (
         /* Search results */
-        searching ? (
+        authLoading || searching ? (
           <View
             style={{
               width: metrics.contentWidth,
@@ -309,7 +320,7 @@ export default function FriendsScreen() {
 
           {/* Tab content */}
           {activeTab === "friends" &&
-            (loadingFriends ? (
+            (authLoading || loadingFriends ? (
               <View
                 style={{
                   width: metrics.contentWidth,
@@ -379,7 +390,7 @@ export default function FriendsScreen() {
             ))}
 
           {activeTab === "incoming" &&
-            (loadingPending ? (
+            (authLoading || loadingPending ? (
               <View
                 style={{
                   width: metrics.contentWidth,
@@ -451,7 +462,19 @@ export default function FriendsScreen() {
             ))}
 
           {activeTab === "outgoing" &&
-            (pendingOutgoing.length === 0 ? (
+            (authLoading ? (
+              <View
+                style={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  gap: metrics.space.xs,
+                }}
+              >
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <SkeletonRow key={i} />
+                ))}
+              </View>
+            ) : pendingOutgoing.length === 0 ? (
               <View
                 style={{
                   width: metrics.contentWidth,
