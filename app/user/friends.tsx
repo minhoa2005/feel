@@ -1,3 +1,12 @@
+import { Avatar } from "@/components/Avatar";
+import { SkeletonRow } from "@/components/Skeleton";
+import { useResponsiveMetrics } from "@/lib/responsive";
+import { useAuthStore, useFriendsStore } from "@/lib/store";
+import { useTheme } from "@/lib/theme";
+import type { Friendship, Profile } from "@/lib/types";
+import { hapticImpact, hapticNotification, timeAgo } from "@/lib/utils";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FlatList,
@@ -7,15 +16,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { Avatar } from "@/components/Avatar";
-import { SkeletonRow } from "@/components/Skeleton";
-import { useFriendsStore, useAuthStore } from "@/lib/store";
-import { useTheme } from "@/lib/theme";
-import { useResponsiveMetrics } from "@/lib/responsive";
-import { timeAgo, hapticImpact, hapticNotification } from "@/lib/utils";
-import type { Friendship, Profile } from "@/lib/types";
 
 type Tab = "friends" | "incoming" | "outgoing";
 
@@ -65,7 +65,7 @@ export default function FriendsScreen() {
         searchUsers(text.trim());
       }, 300);
     },
-    [searchUsers, clearSearch]
+    [searchUsers, clearSearch],
   );
 
   const handleSendRequest = async (userId: string) => {
@@ -128,7 +128,10 @@ export default function FriendsScreen() {
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      edges={["top", "bottom"]}
+    >
       {/* Top bar */}
       <View
         style={{
@@ -141,17 +144,45 @@ export default function FriendsScreen() {
           paddingVertical: metrics.space.sm,
         }}
       >
-        <TouchableOpacity onPress={() => router.back()} style={{ width: metrics.iconButton, height: metrics.iconButton, borderRadius: metrics.iconButton / 2, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="arrow-back" size={metrics.font.xl} color={colors.text} />
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{
+            width: metrics.iconButton,
+            height: metrics.iconButton,
+            borderRadius: metrics.iconButton / 2,
+            backgroundColor: colors.surface,
+            borderWidth: 1.5,
+            borderColor: colors.border,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons
+            name="arrow-back"
+            size={metrics.font.xl}
+            color={colors.text}
+          />
         </TouchableOpacity>
-        <Text style={{ fontSize: metrics.font.lg, fontWeight: "700", color: colors.text }}>
+        <Text
+          style={{
+            fontSize: metrics.font.lg,
+            fontWeight: "700",
+            color: colors.text,
+          }}
+        >
           Friends
         </Text>
         <View style={{ width: metrics.iconButton }} />
       </View>
 
       {/* Search input */}
-      <View style={{ width: metrics.contentWidth, alignSelf: "center", marginBottom: metrics.space.md }}>
+      <View
+        style={{
+          width: metrics.contentWidth,
+          alignSelf: "center",
+          marginBottom: metrics.space.md,
+        }}
+      >
         <View
           style={{
             flexDirection: "row",
@@ -164,7 +195,11 @@ export default function FriendsScreen() {
             minHeight: metrics.topBarHeight - metrics.space.sm,
           }}
         >
-          <Ionicons name="search" size={metrics.font.lg} color={colors.textMuted} />
+          <Ionicons
+            name="search"
+            size={metrics.font.lg}
+            color={colors.textMuted}
+          />
           <TextInput
             value={query}
             onChangeText={handleSearch}
@@ -181,7 +216,11 @@ export default function FriendsScreen() {
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => handleSearch("")}>
-              <Ionicons name="close-circle" size={metrics.font.lg} color={colors.textMuted} />
+              <Ionicons
+                name="close-circle"
+                size={metrics.font.lg}
+                color={colors.textMuted}
+              />
             </TouchableOpacity>
           )}
         </View>
@@ -191,14 +230,33 @@ export default function FriendsScreen() {
       {showSearch ? (
         /* Search results */
         searching ? (
-          <View style={{ width: metrics.contentWidth, alignSelf: "center", gap: metrics.space.xs }}>
+          <View
+            style={{
+              width: metrics.contentWidth,
+              alignSelf: "center",
+              gap: metrics.space.xs,
+            }}
+          >
             {Array.from({ length: 3 }).map((_, i) => (
               <SkeletonRow key={i} />
             ))}
           </View>
         ) : searchResults.length === 0 ? (
-          <View style={{ width: metrics.contentWidth, alignSelf: "center", alignItems: "center", marginTop: metrics.space.xxl }}>
-            <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, textAlign: "center" }}>
+          <View
+            style={{
+              width: metrics.contentWidth,
+              alignSelf: "center",
+              alignItems: "center",
+              marginTop: metrics.space.xxl,
+            }}
+          >
+            <Text
+              style={{
+                color: colors.textMuted,
+                fontSize: metrics.font.sm,
+                textAlign: "center",
+              }}
+            >
               No users found
             </Text>
           </View>
@@ -206,14 +264,24 @@ export default function FriendsScreen() {
           <FlatList
             data={searchResults}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={{ width: metrics.contentWidth, alignSelf: "center", paddingBottom: metrics.space.xxl }}
-            ItemSeparatorComponent={() => <View style={{ height: metrics.space.xs }} />}
+            contentContainerStyle={{
+              width: metrics.contentWidth,
+              alignSelf: "center",
+              paddingBottom: metrics.space.xxl,
+            }}
+            ItemSeparatorComponent={() => (
+              <View style={{ height: metrics.space.xs }} />
+            )}
             renderItem={({ item }) => (
               <SearchResultRow
                 profile={item}
-                sent={sentIds.has(item.id) || pendingOutgoing.some((p) => p.addressee_id === item.id)}
+                sent={
+                  sentIds.has(item.id) ||
+                  pendingOutgoing.some((p) => p.addressee_id === item.id)
+                }
                 isFriend={friends.some((f) => {
-                  const friendId = f.requester_id === myId ? f.addressee_id : f.requester_id;
+                  const friendId =
+                    f.requester_id === myId ? f.addressee_id : f.requester_id;
                   return friendId === item.id;
                 })}
                 onAdd={() => handleSendRequest(item.id)}
@@ -240,20 +308,51 @@ export default function FriendsScreen() {
           </View>
 
           {/* Tab content */}
-          {activeTab === "friends" && (
-            loadingFriends ? (
-              <View style={{ width: metrics.contentWidth, alignSelf: "center", gap: metrics.space.xs }}>
+          {activeTab === "friends" &&
+            (loadingFriends ? (
+              <View
+                style={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  gap: metrics.space.xs,
+                }}
+              >
                 {Array.from({ length: 3 }).map((_, i) => (
                   <SkeletonRow key={i} />
                 ))}
               </View>
             ) : friends.length === 0 ? (
-              <View style={{ width: metrics.contentWidth, alignSelf: "center", alignItems: "center", marginTop: metrics.space.xxl }}>
-                <Ionicons name="people-outline" size={metrics.profileAvatar * 0.7} color={colors.border} />
-                <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, marginTop: metrics.space.sm, textAlign: "center" }}>
+              <View
+                style={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  alignItems: "center",
+                  marginTop: metrics.space.xxl,
+                }}
+              >
+                <Ionicons
+                  name="people-outline"
+                  size={metrics.profileAvatar * 0.7}
+                  color={colors.border}
+                />
+                <Text
+                  style={{
+                    color: colors.textMuted,
+                    fontSize: metrics.font.sm,
+                    marginTop: metrics.space.sm,
+                    textAlign: "center",
+                  }}
+                >
                   No friends yet
                 </Text>
-                <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: metrics.space.xs, textAlign: "center" }}>
+                <Text
+                  style={{
+                    color: colors.textMuted,
+                    fontSize: metrics.font.xs,
+                    marginTop: metrics.space.xs,
+                    textAlign: "center",
+                  }}
+                >
                   Search for users to add friends
                 </Text>
               </View>
@@ -261,8 +360,14 @@ export default function FriendsScreen() {
               <FlatList
                 data={friends}
                 keyExtractor={(item) => item.id}
-                contentContainerStyle={{ width: metrics.contentWidth, alignSelf: "center", paddingBottom: metrics.space.xxl }}
-                ItemSeparatorComponent={() => <View style={{ height: metrics.space.xs }} />}
+                contentContainerStyle={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  paddingBottom: metrics.space.xxl,
+                }}
+                ItemSeparatorComponent={() => (
+                  <View style={{ height: metrics.space.xs }} />
+                )}
                 renderItem={({ item }) => (
                   <FriendRow
                     friendship={item}
@@ -271,20 +376,43 @@ export default function FriendsScreen() {
                   />
                 )}
               />
-            )
-          )}
+            ))}
 
-          {activeTab === "incoming" && (
-            loadingPending ? (
-              <View style={{ width: metrics.contentWidth, alignSelf: "center", gap: metrics.space.xs }}>
+          {activeTab === "incoming" &&
+            (loadingPending ? (
+              <View
+                style={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  gap: metrics.space.xs,
+                }}
+              >
                 {Array.from({ length: 3 }).map((_, i) => (
                   <SkeletonRow key={i} />
                 ))}
               </View>
             ) : pendingIncoming.length === 0 ? (
-              <View style={{ width: metrics.contentWidth, alignSelf: "center", alignItems: "center", marginTop: metrics.space.xxl }}>
-                <Ionicons name="mail-outline" size={metrics.profileAvatar * 0.7} color={colors.border} />
-                <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, marginTop: metrics.space.sm, textAlign: "center" }}>
+              <View
+                style={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  alignItems: "center",
+                  marginTop: metrics.space.xxl,
+                }}
+              >
+                <Ionicons
+                  name="mail-outline"
+                  size={metrics.profileAvatar * 0.7}
+                  color={colors.border}
+                />
+                <Text
+                  style={{
+                    color: colors.textMuted,
+                    fontSize: metrics.font.sm,
+                    marginTop: metrics.space.sm,
+                    textAlign: "center",
+                  }}
+                >
                   No pending requests
                 </Text>
               </View>
@@ -292,10 +420,23 @@ export default function FriendsScreen() {
               <FlatList
                 data={pendingIncoming}
                 keyExtractor={(item) => item.id}
-                contentContainerStyle={{ width: metrics.contentWidth, alignSelf: "center", paddingBottom: metrics.space.xxl }}
-                ItemSeparatorComponent={() => <View style={{ height: metrics.space.xs }} />}
+                contentContainerStyle={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  paddingBottom: metrics.space.xxl,
+                }}
+                ItemSeparatorComponent={() => (
+                  <View style={{ height: metrics.space.xs }} />
+                )}
                 ListHeaderComponent={
-                  <Text style={{ fontSize: metrics.font.sm, fontWeight: "600", color: colors.textSecondary, marginBottom: metrics.space.xs }}>
+                  <Text
+                    style={{
+                      fontSize: metrics.font.sm,
+                      fontWeight: "600",
+                      color: colors.textSecondary,
+                      marginBottom: metrics.space.xs,
+                    }}
+                  >
                     Waiting for your response
                   </Text>
                 }
@@ -307,14 +448,31 @@ export default function FriendsScreen() {
                   />
                 )}
               />
-            )
-          )}
+            ))}
 
-          {activeTab === "outgoing" && (
-            pendingOutgoing.length === 0 ? (
-              <View style={{ width: metrics.contentWidth, alignSelf: "center", alignItems: "center", marginTop: metrics.space.xxl }}>
-                <Ionicons name="paper-plane-outline" size={metrics.profileAvatar * 0.7} color={colors.border} />
-                <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, marginTop: metrics.space.sm, textAlign: "center" }}>
+          {activeTab === "outgoing" &&
+            (pendingOutgoing.length === 0 ? (
+              <View
+                style={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  alignItems: "center",
+                  marginTop: metrics.space.xxl,
+                }}
+              >
+                <Ionicons
+                  name="paper-plane-outline"
+                  size={metrics.profileAvatar * 0.7}
+                  color={colors.border}
+                />
+                <Text
+                  style={{
+                    color: colors.textMuted,
+                    fontSize: metrics.font.sm,
+                    marginTop: metrics.space.sm,
+                    textAlign: "center",
+                  }}
+                >
                   No sent requests
                 </Text>
               </View>
@@ -322,10 +480,23 @@ export default function FriendsScreen() {
               <FlatList
                 data={pendingOutgoing}
                 keyExtractor={(item) => item.id}
-                contentContainerStyle={{ width: metrics.contentWidth, alignSelf: "center", paddingBottom: metrics.space.xxl }}
-                ItemSeparatorComponent={() => <View style={{ height: metrics.space.xs }} />}
+                contentContainerStyle={{
+                  width: metrics.contentWidth,
+                  alignSelf: "center",
+                  paddingBottom: metrics.space.xxl,
+                }}
+                ItemSeparatorComponent={() => (
+                  <View style={{ height: metrics.space.xs }} />
+                )}
                 ListHeaderComponent={
-                  <Text style={{ fontSize: metrics.font.sm, fontWeight: "600", color: colors.textSecondary, marginBottom: metrics.space.xs }}>
+                  <Text
+                    style={{
+                      fontSize: metrics.font.sm,
+                      fontWeight: "600",
+                      color: colors.textSecondary,
+                      marginBottom: metrics.space.xs,
+                    }}
+                  >
                     Waiting for their response
                   </Text>
                 }
@@ -336,8 +507,7 @@ export default function FriendsScreen() {
                   />
                 )}
               />
-            )
-          )}
+            ))}
         </>
       )}
     </SafeAreaView>
@@ -370,7 +540,16 @@ function SearchResultRow({
       }}
     >
       <Avatar username={profile.username} size={metrics.iconButton} />
-      <Text style={{ flex: 1, marginLeft: metrics.space.sm, fontSize: metrics.font.md, fontWeight: "600", color: colors.text }} numberOfLines={1}>
+      <Text
+        style={{
+          flex: 1,
+          marginLeft: metrics.space.sm,
+          fontSize: metrics.font.md,
+          fontWeight: "600",
+          color: colors.text,
+        }}
+        numberOfLines={1}
+      >
         @{profile.username}
       </Text>
       {isFriend ? (
@@ -382,7 +561,15 @@ function SearchResultRow({
             borderRadius: metrics.radius.sm,
           }}
         >
-          <Text style={{ color: colors.textSecondary, fontSize: metrics.font.sm, fontWeight: "600" }}>Friends</Text>
+          <Text
+            style={{
+              color: colors.textSecondary,
+              fontSize: metrics.font.sm,
+              fontWeight: "600",
+            }}
+          >
+            Friends
+          </Text>
         </View>
       ) : sent ? (
         <View
@@ -393,7 +580,15 @@ function SearchResultRow({
             borderRadius: metrics.radius.sm,
           }}
         >
-          <Text style={{ color: colors.textMuted, fontSize: metrics.font.sm, fontWeight: "600" }}>Sent</Text>
+          <Text
+            style={{
+              color: colors.textMuted,
+              fontSize: metrics.font.sm,
+              fontWeight: "600",
+            }}
+          >
+            Sent
+          </Text>
         </View>
       ) : (
         <TouchableOpacity
@@ -405,7 +600,15 @@ function SearchResultRow({
             borderRadius: metrics.radius.sm,
           }}
         >
-          <Text style={{ color: "#fff", fontSize: metrics.font.sm, fontWeight: "600" }}>Add</Text>
+          <Text
+            style={{
+              color: "#fff",
+              fontSize: metrics.font.sm,
+              fontWeight: "600",
+            }}
+          >
+            Add
+          </Text>
         </TouchableOpacity>
       )}
     </View>
@@ -423,10 +626,14 @@ function FriendRow({
 }) {
   const { colors } = useTheme();
   const metrics = useResponsiveMetrics();
-  
-  const friendId = friendship.requester_id === myId ? friendship.addressee_id : friendship.requester_id;
-  const friendKey = friendship.requester_id === myId ? "addressee_id" : "requester_id";
-  const username = (friendship.profiles as any)?.[friendKey]?.username ?? "user";
+
+  const friendId =
+    friendship.requester_id === myId
+      ? friendship.addressee_id
+      : friendship.requester_id;
+  const friendKey =
+    friendship.requester_id === myId ? "addressee_id" : "requester_id";
+  const username = (friendship.profiles as any)?.username ?? "user";
 
   return (
     <View
@@ -442,10 +649,23 @@ function FriendRow({
     >
       <Avatar username={username} size={metrics.iconButton} />
       <View style={{ flex: 1, marginLeft: metrics.space.sm }}>
-        <Text style={{ fontSize: metrics.font.md, fontWeight: "600", color: colors.text }} numberOfLines={1}>
+        <Text
+          style={{
+            fontSize: metrics.font.md,
+            fontWeight: "600",
+            color: colors.text,
+          }}
+          numberOfLines={1}
+        >
           @{username}
         </Text>
-        <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: 2 }}>
+        <Text
+          style={{
+            color: colors.textMuted,
+            fontSize: metrics.font.xs,
+            marginTop: 2,
+          }}
+        >
           Friends since {timeAgo(friendship.created_at)}
         </Text>
       </View>
@@ -458,7 +678,15 @@ function FriendRow({
           borderRadius: metrics.radius.sm,
         }}
       >
-        <Text style={{ color: colors.textSecondary, fontSize: metrics.font.sm, fontWeight: "600" }}>Remove</Text>
+        <Text
+          style={{
+            color: colors.textSecondary,
+            fontSize: metrics.font.sm,
+            fontWeight: "600",
+          }}
+        >
+          Remove
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -491,10 +719,23 @@ function PendingIncomingRow({
     >
       <Avatar username={username} size={metrics.iconButton} />
       <View style={{ flex: 1, marginLeft: metrics.space.sm }}>
-        <Text style={{ fontSize: metrics.font.md, fontWeight: "600", color: colors.text }} numberOfLines={1}>
+        <Text
+          style={{
+            fontSize: metrics.font.md,
+            fontWeight: "600",
+            color: colors.text,
+          }}
+          numberOfLines={1}
+        >
           @{username}
         </Text>
-        <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: 2 }}>
+        <Text
+          style={{
+            color: colors.textMuted,
+            fontSize: metrics.font.xs,
+            marginTop: 2,
+          }}
+        >
           {timeAgo(friendship.created_at)}
         </Text>
       </View>
@@ -521,7 +762,11 @@ function PendingIncomingRow({
           justifyContent: "center",
         }}
       >
-        <Ionicons name="close" size={metrics.font.lg} color={colors.textSecondary} />
+        <Ionicons
+          name="close"
+          size={metrics.font.lg}
+          color={colors.textSecondary}
+        />
       </TouchableOpacity>
     </View>
   );
@@ -552,10 +797,23 @@ function PendingOutgoingRow({
     >
       <Avatar username={username} size={metrics.iconButton} />
       <View style={{ flex: 1, marginLeft: metrics.space.sm }}>
-        <Text style={{ fontSize: metrics.font.md, fontWeight: "600", color: colors.text }} numberOfLines={1}>
+        <Text
+          style={{
+            fontSize: metrics.font.md,
+            fontWeight: "600",
+            color: colors.text,
+          }}
+          numberOfLines={1}
+        >
           @{username}
         </Text>
-        <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: 2 }}>
+        <Text
+          style={{
+            color: colors.textMuted,
+            fontSize: metrics.font.xs,
+            marginTop: 2,
+          }}
+        >
           Sent {timeAgo(friendship.created_at)}
         </Text>
       </View>
@@ -568,7 +826,15 @@ function PendingOutgoingRow({
           borderRadius: metrics.radius.sm,
         }}
       >
-        <Text style={{ color: colors.textSecondary, fontSize: metrics.font.sm, fontWeight: "600" }}>Cancel</Text>
+        <Text
+          style={{
+            color: colors.textSecondary,
+            fontSize: metrics.font.sm,
+            fontWeight: "600",
+          }}
+        >
+          Cancel
+        </Text>
       </TouchableOpacity>
     </View>
   );

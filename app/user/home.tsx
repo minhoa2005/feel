@@ -1,3 +1,17 @@
+import { Avatar } from "@/components/Avatar";
+import { Skeleton } from "@/components/Skeleton";
+import { useResponsiveMetrics, type ResponsiveMetrics } from "@/lib/responsive";
+import { useAuthStore, usePostsStore } from "@/lib/store";
+import { useTheme } from "@/lib/theme";
+import type { Post } from "@/lib/types";
+import {
+  hapticImpact,
+  hapticNotification,
+  hapticSelection,
+  timeAgo,
+} from "@/lib/utils";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,12 +24,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
-import {
-  Gesture,
-  GestureDetector,
-} from "react-native-gesture-handler";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   Extrapolation,
@@ -26,25 +35,27 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
-import { Avatar } from "@/components/Avatar";
-import { Skeleton } from "@/components/Skeleton";
-import { usePostsStore, useAuthStore } from "@/lib/store";
-import { useTheme } from "@/lib/theme";
-import { useResponsiveMetrics, type ResponsiveMetrics } from "@/lib/responsive";
-import { timeAgo, hapticImpact, hapticNotification, hapticSelection } from "@/lib/utils";
-import type { Post } from "@/lib/types";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const MAX_CHARS = 280;
 const LOAD_AHEAD = 3;
 
 const COLORS = [
-  "#6C5CE7", "#E17055", "#00B894", "#FDCB6E", "#E84393",
-  "#0984E3", "#00CEC9", "#FF7675", "#2D3436", "#DFE6E9",
+  "#6C5CE7",
+  "#E17055",
+  "#00B894",
+  "#FDCB6E",
+  "#E84393",
+  "#0984E3",
+  "#00CEC9",
+  "#FF7675",
+  "#2D3436",
+  "#DFE6E9",
 ];
 
 export default function HomeScreen() {
-  const { posts, loading, hasMore, fetchPosts, loadMore, addPost } = usePostsStore();
+  const { posts, loading, hasMore, fetchPosts, loadMore, addPost } =
+    usePostsStore();
   const { session, profile } = useAuthStore();
   const { colors } = useTheme();
   const metrics = useResponsiveMetrics();
@@ -68,7 +79,11 @@ export default function HomeScreen() {
   const canPost = caption.trim().length > 0 && !posting;
 
   // Lazy load: trigger when approaching end, but don't block renders
-  const needsMore = !isCompose && currentIndex >= items.length - LOAD_AHEAD && hasMore && !loading;
+  const needsMore =
+    !isCompose &&
+    currentIndex >= items.length - LOAD_AHEAD &&
+    hasMore &&
+    !loading;
   useEffect(() => {
     if (needsMore) {
       loadMore();
@@ -108,10 +123,15 @@ export default function HomeScreen() {
 
   const currentPost = !isCompose ? (currentItem as Post) : null;
   const isOwnPost = currentPost?.user_id === myId;
-  const displayUsername = isOwnPost ? "Me" : (currentPost?.profiles?.username ?? "anon");
+  const displayUsername = isOwnPost
+    ? "Me"
+    : (currentPost?.profiles?.username ?? "anon");
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      edges={["top", "bottom"]}
+    >
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -148,18 +168,39 @@ export default function HomeScreen() {
                 justifyContent: "center",
               }}
             >
-              <Ionicons name="people-outline" size={metrics.font.xl} color="#6C5CE7" />
+              <Ionicons
+                name="people-outline"
+                size={metrics.font.xl}
+                color="#6C5CE7"
+              />
             </TouchableOpacity>
           </View>
 
           {/* Card — centered */}
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <View
+            style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+          >
             {loading && posts.length === 0 ? (
               <View style={{ alignItems: "center" }}>
-                <Skeleton width={metrics.cardSize} height={metrics.cardSize} borderRadius={metrics.radius.xl} />
-                <View style={{ flexDirection: "row", gap: metrics.space.xs, marginTop: metrics.space.md }}>
+                <Skeleton
+                  width={metrics.cardSize}
+                  height={metrics.cardSize}
+                  borderRadius={metrics.radius.xl}
+                />
+                <View
+                  style={{
+                    flexDirection: "row",
+                    gap: metrics.space.xs,
+                    marginTop: metrics.space.md,
+                  }}
+                >
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} width={i === 0 ? metrics.space.lg : metrics.space.xs} height={metrics.space.xs} borderRadius={metrics.space.xs / 2} />
+                    <Skeleton
+                      key={i}
+                      width={i === 0 ? metrics.space.lg : metrics.space.xs}
+                      height={metrics.space.xs}
+                      borderRadius={metrics.space.xs / 2}
+                    />
                   ))}
                 </View>
               </View>
@@ -193,31 +234,64 @@ export default function HomeScreen() {
 
                 {/* Username + time under card */}
                 {!isCompose && currentPost && (
-                  <View style={{ alignItems: "center", marginTop: metrics.space.md }}>
-                    <Text style={{ color: colors.textSecondary, fontSize: metrics.font.sm, fontWeight: "500" }}>
+                  <View
+                    style={{
+                      alignItems: "center",
+                      marginTop: metrics.space.md,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: colors.textSecondary,
+                        fontSize: metrics.font.sm,
+                        fontWeight: "500",
+                      }}
+                    >
                       @{displayUsername}
                     </Text>
-                    <Text style={{ color: colors.textMuted, fontSize: metrics.font.xs, marginTop: 2 }}>
+                    <Text
+                      style={{
+                        color: colors.textMuted,
+                        fontSize: metrics.font.xs,
+                        marginTop: 2,
+                      }}
+                    >
                       {timeAgo(currentPost.created_at)}
                     </Text>
                   </View>
                 )}
 
                 {/* Page indicator */}
-                <View style={{ flexDirection: "row", gap: metrics.space.xs, marginTop: metrics.space.sm }}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    gap: metrics.space.xs,
+                    marginTop: metrics.space.sm,
+                  }}
+                >
                   {items.slice(0, 15).map((_, i) => (
                     <View
                       key={i}
                       style={{
-                        width: i === currentIndex ? metrics.space.lg : metrics.space.xs,
+                        width:
+                          i === currentIndex
+                            ? metrics.space.lg
+                            : metrics.space.xs,
                         height: metrics.space.xs,
                         borderRadius: metrics.space.xs / 2,
-                        backgroundColor: i === currentIndex ? colors.text : colors.border,
+                        backgroundColor:
+                          i === currentIndex ? colors.text : colors.border,
                       }}
                     />
                   ))}
                   {items.length > 15 && (
-                    <Text style={{ color: colors.textMuted, fontSize: metrics.font.xxs, marginLeft: metrics.space.xxs }}>
+                    <Text
+                      style={{
+                        color: colors.textMuted,
+                        fontSize: metrics.font.xxs,
+                        marginLeft: metrics.space.xxs,
+                      }}
+                    >
                       +{items.length - 15}
                     </Text>
                   )}
@@ -225,7 +299,11 @@ export default function HomeScreen() {
 
                 {/* Loading more indicator */}
                 {loading && posts.length > 0 && (
-                  <ActivityIndicator size="small" color={colors.textMuted} style={{ marginTop: metrics.space.xs }} />
+                  <ActivityIndicator
+                    size="small"
+                    color={colors.textMuted}
+                    style={{ marginTop: metrics.space.xs }}
+                  />
                 )}
               </View>
             )}
@@ -271,7 +349,10 @@ function SwipeCard({
   const pan = Gesture.Pan()
     .activeOffsetX([-10, 10])
     .onUpdate((e) => {
-      if ((!canSwipeLeft && e.translationX < 0) || (!canSwipeRight && e.translationX > 0)) {
+      if (
+        (!canSwipeLeft && e.translationX < 0) ||
+        (!canSwipeRight && e.translationX > 0)
+      ) {
         translateX.value = e.translationX * 0.15;
       } else {
         translateX.value = e.translationX;
@@ -306,10 +387,7 @@ function SwipeCard({
 
   const tap = Gesture.Tap().onEnd(() => runOnJS(onTap)());
   const native = Gesture.Native();
-  const gesture = Gesture.Exclusive(
-    pan,
-    Gesture.Simultaneous(tap, native),
-  );
+  const gesture = Gesture.Exclusive(pan, Gesture.Simultaneous(tap, native));
 
   const cardStyle = useAnimatedStyle(() => ({
     transform: [
@@ -327,7 +405,12 @@ function SwipeCard({
 
   return (
     <GestureDetector gesture={gesture}>
-      <Animated.View style={[cardStyle, { width: metrics.cardSize, height: metrics.cardSize }]}>
+      <Animated.View
+        style={[
+          cardStyle,
+          { width: metrics.cardSize, height: metrics.cardSize },
+        ]}
+      >
         {children}
       </Animated.View>
     </GestureDetector>
@@ -373,11 +456,19 @@ function BlankFace({
       pointerEvents="box-none"
     >
       {/* Color picker */}
-      <View style={{ flexDirection: "row", gap: metrics.space.xs, marginBottom: metrics.space.sm }} pointerEvents="box-none">
+      <View
+        style={{
+          flexDirection: "row",
+          gap: metrics.space.xs,
+          marginBottom: metrics.space.sm,
+          flexWrap: "wrap",
+        }}
+      >
         {COLORS.map((c) => (
           <TouchableOpacity
             key={c}
-            onPress={() => {
+            onPress={(e) => {
+              e.stopPropagation();
               hapticSelection();
               setCardColor(c);
             }}
@@ -394,7 +485,7 @@ function BlankFace({
       </View>
 
       {/* Visible TextInput */}
-      <View style={{ flex: 1, justifyContent: "center" }}>
+      <View style={{ justifyContent: "center", flex: 1 }}>
         <TextInput
           ref={inputRef}
           value={caption}
@@ -405,7 +496,7 @@ function BlankFace({
           multiline
           placeholder="Tap to type..."
           placeholderTextColor="rgba(255,255,255,0.4)"
-          scrollEnabled={false}
+          scrollEnabled={true}
           style={{
             color: "#fff",
             fontSize: metrics.font.lg,
@@ -418,8 +509,19 @@ function BlankFace({
       </View>
 
       {/* Bottom */}
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }} pointerEvents="box-none">
-        <Text style={{ color: "rgba(255,255,255,0.4)", fontSize: metrics.font.xs }}>{charsLeft}</Text>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+        pointerEvents="box-none"
+      >
+        <Text
+          style={{ color: "rgba(255,255,255,0.4)", fontSize: metrics.font.xs }}
+        >
+          {charsLeft}
+        </Text>
         <TouchableOpacity
           onPress={onPost}
           disabled={!canPost || posting}
@@ -434,7 +536,13 @@ function BlankFace({
           {posting ? (
             <ActivityIndicator color={cardColor} size="small" />
           ) : (
-            <Text style={{ color: canPost ? cardColor : "rgba(255,255,255,0.3)", fontWeight: "700", fontSize: metrics.font.sm }}>
+            <Text
+              style={{
+                color: canPost ? cardColor : "rgba(255,255,255,0.3)",
+                fontWeight: "700",
+                fontSize: metrics.font.sm,
+              }}
+            >
               Post
             </Text>
           )}
@@ -447,7 +555,13 @@ function BlankFace({
 // =============================================
 // Post Face — a feeling card
 // =============================================
-function PostFace({ post, metrics }: { post: Post; metrics: ResponsiveMetrics }) {
+function PostFace({
+  post,
+  metrics,
+}: {
+  post: Post;
+  metrics: ResponsiveMetrics;
+}) {
   return (
     <View
       style={{
@@ -459,7 +573,14 @@ function PostFace({ post, metrics }: { post: Post; metrics: ResponsiveMetrics })
         justifyContent: "center",
       }}
     >
-      <Text style={{ color: "#fff", fontSize: metrics.font.xl, fontWeight: "600", lineHeight: metrics.font.xl + metrics.space.sm }}>
+      <Text
+        style={{
+          color: "#fff",
+          fontSize: metrics.font.xl,
+          fontWeight: "600",
+          lineHeight: metrics.font.xl + metrics.space.sm,
+        }}
+      >
         {post.caption}
       </Text>
     </View>
