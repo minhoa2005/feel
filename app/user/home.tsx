@@ -12,7 +12,7 @@ import {
 } from "@/lib/utils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -66,7 +66,6 @@ export default function HomeScreen() {
   const [posting, setPosting] = useState(false);
   const [cardColor, setCardColor] = useState(COLORS[0]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const inputRef = useRef<TextInput>(null);
 
   useEffect(() => {
     fetchPosts(true);
@@ -111,13 +110,6 @@ export default function HomeScreen() {
     if (currentIndex > 0) {
       Keyboard.dismiss();
       setCurrentIndex(currentIndex - 1);
-    }
-  };
-
-  const handleCardTap = () => {
-    if (isCompose) {
-      hapticImpact("light");
-      inputRef.current?.focus();
     }
   };
 
@@ -212,7 +204,6 @@ export default function HomeScreen() {
                   onSwipeRight={goPrev}
                   canSwipeLeft={currentIndex < items.length - 1}
                   canSwipeRight={currentIndex > 0}
-                  onTap={handleCardTap}
                   metrics={metrics}
                 >
                   {isCompose ? (
@@ -224,7 +215,6 @@ export default function HomeScreen() {
                       onPost={handlePost}
                       cardColor={cardColor}
                       setCardColor={setCardColor}
-                      inputRef={inputRef}
                       metrics={metrics}
                     />
                   ) : (
@@ -322,7 +312,6 @@ function SwipeCard({
   onSwipeRight,
   canSwipeLeft,
   canSwipeRight,
-  onTap,
   metrics,
   children,
 }: {
@@ -330,7 +319,6 @@ function SwipeCard({
   onSwipeRight: () => void;
   canSwipeLeft: boolean;
   canSwipeRight: boolean;
-  onTap: () => void;
   metrics: ResponsiveMetrics;
   children: React.ReactNode;
 }) {
@@ -385,9 +373,8 @@ function SwipeCard({
       }
     });
 
-  const tap = Gesture.Tap().onEnd(() => runOnJS(onTap)());
   const native = Gesture.Native();
-  const gesture = Gesture.Exclusive(pan, Gesture.Simultaneous(tap, native));
+  const gesture = Gesture.Simultaneous(pan, native);
 
   const cardStyle = useAnimatedStyle(() => ({
     transform: [
@@ -428,7 +415,6 @@ function BlankFace({
   onPost,
   cardColor,
   setCardColor,
-  inputRef,
   metrics,
 }: {
   caption: string;
@@ -438,7 +424,6 @@ function BlankFace({
   onPost: () => void;
   cardColor: string;
   setCardColor: (c: string) => void;
-  inputRef: React.RefObject<TextInput | null>;
   metrics: ResponsiveMetrics;
 }) {
   const charsLeft = MAX_CHARS - caption.length;
@@ -487,7 +472,6 @@ function BlankFace({
       {/* Visible TextInput */}
       <View style={{ justifyContent: "center", flex: 1 }}>
         <TextInput
-          ref={inputRef}
           value={caption}
           onChangeText={(t) => {
             if (t.length <= MAX_CHARS) setCaption(t);
