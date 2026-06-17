@@ -201,10 +201,24 @@ interface FriendsState {
   fetchPendingOutgoing: () => Promise<void>;
   fetchAll: () => Promise<void>;
   sendRequest: (userId: string) => Promise<{ error: string | null }>;
-  acceptRequest: (id: string) => Promise<void>;
-  rejectRequest: (id: string) => Promise<void>;
-  removeFriend: (id: string) => Promise<void>;
-  cancelRequest: (id: string) => Promise<void>;
+  acceptRequest: (id: string) => Promise<{ error: string | null }>;
+  rejectRequest: (id: string) => Promise<{ error: string | null }>;
+  removeFriend: (id: string) => Promise<{ error: string | null }>;
+  cancelRequest: (id: string) => Promise<{ error: string | null }>;
+}
+
+function friendshipIncludesUser(friendship: Friendship, userId: string) {
+  return friendship.requester_id === userId || friendship.addressee_id === userId;
+}
+
+function mutationError(
+  error: { message?: string } | null | undefined,
+  data: unknown,
+  fallback: string,
+) {
+  if (error) return error.message ?? fallback;
+  if (!data) return fallback;
+  return null;
 }
 
 export const useFriendsStore = create<FriendsState>((set, get) => ({
@@ -323,6 +337,18 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   sendRequest: async (userId) => {
     const { session } = useAuthStore.getState();
     if (!session?.user) return { error: "Not logged in" };
+    if (session.user.id === userId) return { error: "Cannot add yourself" };
+
+    const existingAccepted = get().friends.some((friendship) =>
+      friendshipIncludesUser(friendship, userId)
+    );
+    if (existingAccepted) return { error: "Already friends" };
+
+    const existingPending = [
+      ...get().pendingIncoming,
+      ...get().pendingOutgoing,
+    ].some((friendship) => friendshipIncludesUser(friendship, userId));
+    if (existingPending) return { error: "Friend request already pending" };
 
     const { error } = await supabase.from("friendships").insert({
       requester_id: session.user.id,
@@ -337,38 +363,71 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   acceptRequest: async (id) => {
-    await supabase
+    const { data, error } = await supabase
       .from("friendships")
       .update({ status: "accepted" })
-      .eq("id", id);
+      .eq("id", id)
+      .select("id")
+      .single();
+
+    const message = mutationError(error, data, "Failed to accept request");
+    if (message) return { error: message };
 
     set((state) => ({
       pendingIncoming: state.pendingIncoming.filter((f) => f.id !== id),
     }));
     await get().fetchFriends();
+    return { error: null };
   },
 
   rejectRequest: async (id) => {
-    await supabase.from("friendships").delete().eq("id", id);
+    const { data, error } = await supabase
+      .from("friendships")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .single();
+
+    const message = mutationError(error, data, "Failed to reject request");
+    if (message) return { error: message };
 
     set((state) => ({
       pendingIncoming: state.pendingIncoming.filter((f) => f.id !== id),
     }));
+    return { error: null };
   },
 
   removeFriend: async (id) => {
-    await supabase.from("friendships").delete().eq("id", id);
+    const { data, error } = await supabase
+      .from("friendships")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .single();
+
+    const message = mutationError(error, data, "Failed to remove friend");
+    if (message) return { error: message };
 
     set((state) => ({
       friends: state.friends.filter((f) => f.id !== id),
     }));
+    return { error: null };
   },
 
   cancelRequest: async (id) => {
-    await supabase.from("friendships").delete().eq("id", id);
+    const { data, error } = await supabase
+      .from("friendships")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .single();
+
+    const message = mutationError(error, data, "Failed to cancel request");
+    if (message) return { error: message };
 
     set((state) => ({
       pendingOutgoing: state.pendingOutgoing.filter((f) => f.id !== id),
     }));
+    return { error: null };
   },
 }));

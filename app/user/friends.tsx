@@ -84,27 +84,40 @@ export default function FriendsScreen() {
     if (!error) {
       hapticNotification("success");
       setSentIds((prev) => new Set(prev).add(userId));
+    } else {
+      hapticImpact("medium");
     }
   };
 
   const handleAccept = async (id: string) => {
-    await acceptRequest(id);
-    hapticNotification("success");
+    const { error } = await acceptRequest(id);
+    if (!error) {
+      hapticNotification("success");
+    } else {
+      hapticImpact("medium");
+    }
   };
 
   const handleReject = async (id: string) => {
-    await rejectRequest(id);
-    hapticImpact("medium");
+    const { error } = await rejectRequest(id);
+    if (!error) hapticImpact("medium");
   };
 
   const handleRemoveFriend = async (id: string) => {
-    await removeFriend(id);
-    hapticImpact("medium");
+    const { error } = await removeFriend(id);
+    if (!error) hapticImpact("medium");
   };
 
-  const handleCancelRequest = async (id: string) => {
-    await cancelRequest(id);
-    hapticImpact("medium");
+  const handleCancelRequest = async (id: string, userId: string) => {
+    const { error } = await cancelRequest(id);
+    if (!error) {
+      setSentIds((prev) => {
+        const next = new Set(prev);
+        next.delete(userId);
+        return next;
+      });
+      hapticImpact("medium");
+    }
   };
 
   const showSearch = query.trim().length > 0;
@@ -283,21 +296,34 @@ export default function FriendsScreen() {
             ItemSeparatorComponent={() => (
               <View style={{ height: metrics.space.xs }} />
             )}
-            renderItem={({ item }) => (
-              <SearchResultRow
-                profile={item}
-                sent={
-                  sentIds.has(item.id) ||
-                  pendingOutgoing.some((p) => p.addressee_id === item.id)
-                }
-                isFriend={friends.some((f) => {
-                  const friendId =
-                    f.requester_id === myId ? f.addressee_id : f.requester_id;
-                  return friendId === item.id;
-                })}
-                onAdd={() => handleSendRequest(item.id)}
-              />
-            )}
+            renderItem={({ item }) => {
+              const hasOutgoingRequest =
+                sentIds.has(item.id) ||
+                pendingOutgoing.some((p) => p.addressee_id === item.id);
+              const hasIncomingRequest = pendingIncoming.some(
+                (p) => p.requester_id === item.id,
+              );
+              const isFriend = friends.some((f) => {
+                const friendId =
+                  f.requester_id === myId ? f.addressee_id : f.requester_id;
+                return friendId === item.id;
+              });
+
+              return (
+                <SearchResultRow
+                  profile={item}
+                  requestStatus={
+                    hasOutgoingRequest
+                      ? "sent"
+                      : hasIncomingRequest
+                        ? "incoming"
+                        : null
+                  }
+                  isFriend={isFriend}
+                  onAdd={() => handleSendRequest(item.id)}
+                />
+              );
+            }}
           />
         )
       ) : (
@@ -382,7 +408,6 @@ export default function FriendsScreen() {
                 renderItem={({ item }) => (
                   <FriendRow
                     friendship={item}
-                    myId={myId!}
                     onRemove={() => handleRemoveFriend(item.id)}
                   />
                 )}
@@ -526,7 +551,9 @@ export default function FriendsScreen() {
                 renderItem={({ item }) => (
                   <PendingOutgoingRow
                     friendship={item}
-                    onCancel={() => handleCancelRequest(item.id)}
+                    onCancel={() =>
+                      handleCancelRequest(item.id, item.addressee_id)
+                    }
                   />
                 )}
               />
@@ -539,12 +566,12 @@ export default function FriendsScreen() {
 
 function SearchResultRow({
   profile,
-  sent,
+  requestStatus,
   isFriend,
   onAdd,
 }: {
   profile: Profile;
-  sent: boolean;
+  requestStatus: "sent" | "incoming" | null;
   isFriend: boolean;
   onAdd: () => void;
 }) {
@@ -594,7 +621,7 @@ function SearchResultRow({
             Friends
           </Text>
         </View>
-      ) : sent ? (
+      ) : requestStatus ? (
         <View
           style={{
             backgroundColor: colors.surfaceSecondary,
@@ -610,7 +637,7 @@ function SearchResultRow({
               fontWeight: "600",
             }}
           >
-            Sent
+            {requestStatus === "incoming" ? "Respond" : "Sent"}
           </Text>
         </View>
       ) : (
@@ -640,22 +667,13 @@ function SearchResultRow({
 
 function FriendRow({
   friendship,
-  myId,
   onRemove,
 }: {
   friendship: Friendship;
-  myId: string;
   onRemove: () => void;
 }) {
   const { colors } = useTheme();
   const metrics = useResponsiveMetrics();
-
-  const friendId =
-    friendship.requester_id === myId
-      ? friendship.addressee_id
-      : friendship.requester_id;
-  const friendKey =
-    friendship.requester_id === myId ? "addressee_id" : "requester_id";
   const username = (friendship.profiles as any)?.username ?? "user";
 
   return (

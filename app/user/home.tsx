@@ -2,7 +2,7 @@ import { Avatar } from "@/components/Avatar";
 import { Skeleton } from "@/components/Skeleton";
 import { useResponsiveMetrics, type ResponsiveMetrics } from "@/lib/responsive";
 import { useAuthStore, usePostsStore } from "@/lib/store";
-import { useTheme } from "@/lib/theme";
+import { useTheme, type ThemeColors } from "@/lib/theme";
 import type { Post } from "@/lib/types";
 import {
   hapticImpact,
@@ -15,6 +15,7 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -76,6 +77,8 @@ export default function HomeScreen() {
   const currentItem = items[currentIndex];
   const isCompose = currentItem === null;
   const canPost = caption.trim().length > 0 && !posting;
+  const canGoNext = currentIndex < items.length - 1;
+  const canGoPrev = currentIndex > 0;
 
   // Lazy load: trigger when approaching end, but don't block renders
   const needsMore =
@@ -100,18 +103,40 @@ export default function HomeScreen() {
   };
 
   const goNext = () => {
-    if (currentIndex < items.length - 1) {
+    if (canGoNext) {
       Keyboard.dismiss();
-      setCurrentIndex(currentIndex + 1);
+      hapticSelection();
+      setCurrentIndex((index) => Math.min(index + 1, items.length - 1));
     }
   };
 
   const goPrev = () => {
-    if (currentIndex > 0) {
+    if (canGoPrev) {
       Keyboard.dismiss();
-      setCurrentIndex(currentIndex - 1);
+      hapticSelection();
+      setCurrentIndex((index) => Math.max(index - 1, 0));
     }
   };
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (currentIndex > 0) {
+          Keyboard.dismiss();
+          hapticSelection();
+          setCurrentIndex(0);
+          return true;
+        }
+
+        return false;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [currentIndex]);
 
   const currentPost = !isCompose ? (currentItem as Post) : null;
   const isOwnPost = currentPost?.user_id === myId;
@@ -202,8 +227,8 @@ export default function HomeScreen() {
                   key={currentIndex}
                   onSwipeLeft={goNext}
                   onSwipeRight={goPrev}
-                  canSwipeLeft={currentIndex < items.length - 1}
-                  canSwipeRight={currentIndex > 0}
+                  canSwipeLeft={canGoNext}
+                  canSwipeRight={canGoPrev}
                   metrics={metrics}
                 >
                   {isCompose ? (
@@ -221,6 +246,32 @@ export default function HomeScreen() {
                     <PostFace post={currentPost!} metrics={metrics} />
                   )}
                 </SwipeCard>
+
+                <View
+                  style={{
+                    width: metrics.cardSize,
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    marginTop: metrics.space.md,
+                  }}
+                >
+                  <CardNavButton
+                    icon="arrow-back"
+                    label="Previous card"
+                    disabled={!canGoPrev}
+                    onPress={goPrev}
+                    metrics={metrics}
+                    colors={colors}
+                  />
+                  <CardNavButton
+                    icon="arrow-forward"
+                    label="Next card"
+                    disabled={!canGoNext}
+                    onPress={goNext}
+                    metrics={metrics}
+                    colors={colors}
+                  />
+                </View>
 
                 {/* Username + time under card */}
                 {!isCompose && currentPost && (
@@ -301,6 +352,47 @@ export default function HomeScreen() {
         </KeyboardAvoidingView>
       </TouchableWithoutFeedback>
     </SafeAreaView>
+  );
+}
+
+function CardNavButton({
+  icon,
+  label,
+  disabled,
+  onPress,
+  metrics,
+  colors,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+  metrics: ResponsiveMetrics;
+  colors: ThemeColors;
+}) {
+  return (
+    <TouchableOpacity
+      accessibilityLabel={label}
+      onPress={onPress}
+      disabled={disabled}
+      style={{
+        width: metrics.iconButton + metrics.space.xl,
+        height: metrics.iconButton,
+        borderRadius: metrics.radius.md,
+        borderWidth: 1,
+        borderColor: disabled ? colors.border : colors.text,
+        backgroundColor: disabled ? colors.surface : colors.text,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: disabled ? 0.45 : 1,
+      }}
+    >
+      <Ionicons
+        name={icon}
+        size={metrics.font.lg}
+        color={disabled ? colors.textMuted : colors.background}
+      />
+    </TouchableOpacity>
   );
 }
 

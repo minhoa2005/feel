@@ -6,13 +6,8 @@
 -- 0. Drop existing objects (safe to re-run)
 drop trigger if exists on_auth_user_created on auth.users;
 drop function if exists public.handle_new_user();
-drop policy if exists "Profiles are viewable by everyone" on public.profiles;
-drop policy if exists "Users can update own profile" on public.profiles;
-drop policy if exists "Users can insert own profile" on public.profiles;
-drop policy if exists "Posts are viewable by everyone" on public.posts;
-drop policy if exists "Users can insert own posts" on public.posts;
-drop policy if exists "Users can update own posts" on public.posts;
-drop policy if exists "Users can delete own posts" on public.posts;
+drop table if exists public.friendships;
+drop function if exists public.guard_friendship_update();
 drop table if exists public.posts;
 drop table if exists public.profiles;
 
@@ -107,26 +102,77 @@ create table public.friendships (
   addressee_id uuid references public.profiles(id) on delete cascade not null,
   status text not null default 'pending' check (status in ('pending', 'accepted')),
   created_at timestamptz default now(),
-  unique (requester_id, addressee_id)
+  constraint friendships_no_self_request check (requester_id <> addressee_id)
 );
 
 create index friendships_requester_idx on public.friendships (requester_id);
 create index friendships_addressee_idx on public.friendships (addressee_id);
+create unique index friendships_pair_unique_idx
+  on public.friendships (
+    least(requester_id, addressee_id),
+    greatest(requester_id, addressee_id)
+  );
+
+create or replace function public.guard_friendship_update()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.requester_id <> old.requester_id
+    or new.addressee_id <> old.addressee_id then
+    raise exception 'Cannot change friendship participants';
+  end if;
+
+  if old.status <> 'pending'
+    or new.status <> 'accepted' then
+    raise exception 'Friendships can only be accepted from pending status';
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger guard_friendship_update
+  before update on public.friendships
+  for each row
+  execute function public.guard_friendship_update();
 
 alter table public.friendships enable row level security;
 
 create policy "Users can view own friendships"
   on public.friendships for select
-  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+  to authenticated
+  using (
+    (select auth.uid()) = requester_id
+    or (select auth.uid()) = addressee_id
+  );
 
 create policy "Users can send friend requests"
   on public.friendships for insert
-  with check (auth.uid() = requester_id);
+  to authenticated
+  with check (
+    (select auth.uid()) = requester_id
+    and requester_id <> addressee_id
+    and status = 'pending'
+  );
 
 create policy "Addressee can accept request"
   on public.friendships for update
-  using (auth.uid() = addressee_id);
+  to authenticated
+  using (
+    (select auth.uid()) = addressee_id
+    and status = 'pending'
+  )
+  with check (
+    (select auth.uid()) = addressee_id
+    and status = 'accepted'
+    and requester_id <> addressee_id
+  );
 
 create policy "Users can delete own friendships"
   on public.friendships for delete
-  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+  to authenticated
+  using (
+    (select auth.uid()) = requester_id
+    or (select auth.uid()) = addressee_id
+  );
