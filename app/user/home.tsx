@@ -9,6 +9,7 @@ import {
   hapticNotification,
   hapticSelection,
   timeAgo,
+  getContrastColor,
 } from "@/lib/utils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -247,31 +248,6 @@ export default function HomeScreen() {
                   )}
                 </SwipeCard>
 
-                <View
-                  style={{
-                    width: metrics.cardSize,
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    marginTop: metrics.space.md,
-                  }}
-                >
-                  <CardNavButton
-                    icon="arrow-back"
-                    label="Previous card"
-                    disabled={!canGoPrev}
-                    onPress={goPrev}
-                    metrics={metrics}
-                    colors={colors}
-                  />
-                  <CardNavButton
-                    icon="arrow-forward"
-                    label="Next card"
-                    disabled={!canGoNext}
-                    onPress={goNext}
-                    metrics={metrics}
-                    colors={colors}
-                  />
-                </View>
 
                 {/* Username + time under card */}
                 {!isCompose && currentPost && (
@@ -428,6 +404,9 @@ function SwipeCard({
 
   const pan = Gesture.Pan()
     .activeOffsetX([-10, 10])
+    .onBegin(() => {
+      runOnJS(Keyboard.dismiss)();
+    })
     .onUpdate((e) => {
       if (
         (!canSwipeLeft && e.translationX < 0) ||
@@ -454,12 +433,16 @@ function SwipeCard({
 
       if (goLeft || goRight) {
         const dir = goLeft ? -1 : 1;
-        translateX.value = withTiming(dir * metrics.width, {
-          duration: 200,
-          easing: Easing.out(Easing.quad),
-        });
-        runOnJS(triggerSuccess)();
-        runOnJS(goLeft ? onSwipeLeft : onSwipeRight)();
+        translateX.value = withTiming(
+          dir * metrics.width,
+          { duration: 200, easing: Easing.out(Easing.quad) },
+          (finished) => {
+            if (finished) {
+              runOnJS(triggerSuccess)();
+              runOnJS(goLeft ? onSwipeLeft : onSwipeRight)();
+            }
+          },
+        );
       } else {
         translateX.value = withSpring(0, { damping: 20, stiffness: 300 });
       }
@@ -519,6 +502,11 @@ function BlankFace({
   metrics: ResponsiveMetrics;
 }) {
   const charsLeft = MAX_CHARS - caption.length;
+  const textColor = getContrastColor(cardColor);
+  const placeholderColor = textColor === "#ffffff" ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)";
+  const borderColor = textColor === "#ffffff" ? "#fff" : "rgba(0,0,0,0.8)";
+  const buttonBg = canPost ? textColor : (textColor === "#ffffff" ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)");
+  const buttonText = canPost ? cardColor : (textColor === "#ffffff" ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)");
 
   return (
     <View
@@ -529,6 +517,11 @@ function BlankFace({
         borderRadius: metrics.radius.xl,
         padding: metrics.space.lg,
         justifyContent: "space-between",
+        shadowColor: cardColor,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.3,
+        shadowRadius: 16,
+        elevation: 8,
       }}
       pointerEvents="box-none"
     >
@@ -555,7 +548,7 @@ function BlankFace({
               height: metrics.font.xl,
               borderRadius: metrics.font.xl / 2,
               borderWidth: cardColor === c ? 2.5 : 0,
-              borderColor: "#fff",
+              borderColor: borderColor,
             }}
           />
         ))}
@@ -571,10 +564,10 @@ function BlankFace({
           maxLength={MAX_CHARS}
           multiline
           placeholder="Tap to type..."
-          placeholderTextColor="rgba(255,255,255,0.4)"
+          placeholderTextColor={placeholderColor}
           scrollEnabled={true}
           style={{
-            color: "#fff",
+            color: textColor,
             fontSize: metrics.font.lg,
             fontWeight: "600",
             lineHeight: metrics.font.lg + metrics.space.xs,
@@ -594,7 +587,7 @@ function BlankFace({
         pointerEvents="box-none"
       >
         <Text
-          style={{ color: "rgba(255,255,255,0.4)", fontSize: metrics.font.xs }}
+          style={{ color: placeholderColor, fontSize: metrics.font.xs, fontWeight: "500" }}
         >
           {charsLeft}
         </Text>
@@ -602,11 +595,14 @@ function BlankFace({
           onPress={onPost}
           disabled={!canPost || posting}
           style={{
-            backgroundColor: canPost ? "#fff" : "rgba(255,255,255,0.15)",
-            opacity: !canPost || posting ? 0.6 : 1,
+            backgroundColor: buttonBg,
             paddingHorizontal: metrics.space.xxl,
             paddingVertical: metrics.space.sm,
             borderRadius: metrics.radius.lg,
+            shadowColor: buttonBg,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: canPost ? 0.2 : 0,
+            shadowRadius: 8,
           }}
         >
           {posting ? (
@@ -614,7 +610,7 @@ function BlankFace({
           ) : (
             <Text
               style={{
-                color: canPost ? cardColor : "rgba(255,255,255,0.3)",
+                color: buttonText,
                 fontWeight: "700",
                 fontSize: metrics.font.sm,
               }}
@@ -638,20 +634,28 @@ function PostFace({
   post: Post;
   metrics: ResponsiveMetrics;
 }) {
+  const bgColor = post.bg_color || "#6C5CE7";
+  const textColor = getContrastColor(bgColor);
+
   return (
     <View
       style={{
         width: metrics.cardSize,
         height: metrics.cardSize,
-        backgroundColor: post.bg_color || "#6C5CE7",
+        backgroundColor: bgColor,
         borderRadius: metrics.radius.xl,
         padding: metrics.space.lg,
         justifyContent: "center",
+        shadowColor: bgColor,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.3,
+        shadowRadius: 16,
+        elevation: 8,
       }}
     >
       <Text
         style={{
-          color: "#fff",
+          color: textColor,
           fontSize: metrics.font.xl,
           fontWeight: "600",
           lineHeight: metrics.font.xl + metrics.space.sm,

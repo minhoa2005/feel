@@ -36,3 +36,18 @@ export function hapticNotification(type: "success" | "warning" | "error") {
 export function hapticSelection() {
   Haptics.selectionAsync().catch(() => {});
 }
+
+// Color utilities
+export function getContrastColor(hexColor: string): string {
+  // Convert hex to rgb
+  const hex = hexColor.replace("#", "");
+  const r = parseInt(hex.substring(0, 2), 16) || 0;
+  const g = parseInt(hex.substring(2, 4), 16) || 0;
+  const b = parseInt(hex.substring(4, 6), 16) || 0;
+
+  // Calculate luminance
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+  // Return black for light backgrounds, white for dark backgrounds
+  return luminance > 0.5 ? "rgba(0,0,0,0.8)" : "#ffffff";
+}

@@ -14,6 +14,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Keyboard,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -77,7 +78,7 @@ export default function FriendsScreen() {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [authReady, myId, query, searchUsers, clearSearch]);
+  }, [authReady, query, searchUsers, clearSearch]);
 
   const handleSendRequest = async (userId: string) => {
     const { error } = await sendRequest(userId);
@@ -239,7 +240,7 @@ export default function FriendsScreen() {
             }}
           />
           {query.length > 0 && (
-            <TouchableOpacity onPress={() => handleSearch("")}>
+            <TouchableOpacity onPress={() => { handleSearch(""); Keyboard.dismiss(); }}>
               <Ionicons
                 name="close-circle"
                 size={metrics.font.lg}
@@ -367,11 +368,13 @@ export default function FriendsScreen() {
                   marginTop: metrics.space.xxl,
                 }}
               >
-                <Ionicons
-                  name="people-outline"
-                  size={metrics.profileAvatar * 0.7}
-                  color={colors.border}
-                />
+                <View style={{ backgroundColor: colors.surfaceSecondary, width: metrics.profileAvatar * 1.5, height: metrics.profileAvatar * 1.5, borderRadius: (metrics.profileAvatar * 1.5) / 2, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons
+                    name="people-outline"
+                    size={metrics.profileAvatar * 0.7}
+                    color={colors.textMuted}
+                  />
+                </View>
                 <Text
                   style={{
                     color: colors.textMuted,
@@ -436,11 +439,13 @@ export default function FriendsScreen() {
                   marginTop: metrics.space.xxl,
                 }}
               >
-                <Ionicons
-                  name="mail-outline"
-                  size={metrics.profileAvatar * 0.7}
-                  color={colors.border}
-                />
+                <View style={{ backgroundColor: colors.surfaceSecondary, width: metrics.profileAvatar * 1.5, height: metrics.profileAvatar * 1.5, borderRadius: (metrics.profileAvatar * 1.5) / 2, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons
+                    name="mail-outline"
+                    size={metrics.profileAvatar * 0.7}
+                    color={colors.textMuted}
+                  />
+                </View>
                 <Text
                   style={{
                     color: colors.textMuted,
@@ -508,11 +513,13 @@ export default function FriendsScreen() {
                   marginTop: metrics.space.xxl,
                 }}
               >
-                <Ionicons
-                  name="paper-plane-outline"
-                  size={metrics.profileAvatar * 0.7}
-                  color={colors.border}
-                />
+                <View style={{ backgroundColor: colors.surfaceSecondary, width: metrics.profileAvatar * 1.5, height: metrics.profileAvatar * 1.5, borderRadius: (metrics.profileAvatar * 1.5) / 2, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons
+                    name="paper-plane-outline"
+                    size={metrics.profileAvatar * 0.7}
+                    color={colors.textMuted}
+                  />
+                </View>
                 <Text
                   style={{
                     color: colors.textMuted,
@@ -783,10 +790,12 @@ function PendingIncomingRow({
       <TouchableOpacity
         onPress={onAccept}
         style={{
-          backgroundColor: colors.primary,
-          paddingHorizontal: metrics.space.sm,
-          paddingVertical: metrics.space.xs,
+          backgroundColor: "#00B894",
+          width: metrics.iconButton * 0.9,
+          height: metrics.iconButton * 0.9,
           borderRadius: metrics.radius.sm,
+          alignItems: "center",
+          justifyContent: "center",
           marginRight: metrics.space.xs,
         }}
       >

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Text,
   TextInput,
@@ -24,6 +24,7 @@ export default function LoginScreen() {
   const signIn = useAuthStore((s) => s.signIn);
   const { colors } = useTheme();
   const metrics = useResponsiveMetrics();
+  const passwordRef = useRef<TextInput>(null);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -72,16 +73,23 @@ export default function LoginScreen() {
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
-            style={{ backgroundColor: colors.surfaceSecondary, borderRadius: metrics.radius.lg, paddingHorizontal: metrics.space.lg, paddingVertical: metrics.space.md, fontSize: metrics.font.md, color: colors.text }}
+            returnKeyType="next"
+            editable={!loading}
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            style={{ backgroundColor: colors.surface, borderRadius: metrics.radius.lg, paddingHorizontal: metrics.space.lg, paddingVertical: metrics.space.md, fontSize: metrics.font.md, color: colors.text, borderWidth: 1, borderColor: colors.border, opacity: loading ? 0.5 : 1 }}
             placeholderTextColor={colors.inputPlaceholder}
           />
           <View style={{ position: "relative" }}>
             <TextInput
+              ref={passwordRef}
               placeholder="Password"
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
-              style={{ backgroundColor: colors.surfaceSecondary, borderRadius: metrics.radius.lg, paddingHorizontal: metrics.space.lg, paddingRight: metrics.space.xxl + metrics.space.lg, paddingVertical: metrics.space.md, fontSize: metrics.font.md, color: colors.text }}
+              returnKeyType="done"
+              editable={!loading}
+              onSubmitEditing={handleLogin}
+              style={{ backgroundColor: colors.surface, borderRadius: metrics.radius.lg, paddingHorizontal: metrics.space.lg, paddingRight: metrics.space.xxl + metrics.space.lg, paddingVertical: metrics.space.md, fontSize: metrics.font.md, color: colors.text, borderWidth: 1, borderColor: colors.border, opacity: loading ? 0.5 : 1 }}
               placeholderTextColor={colors.inputPlaceholder}
             />
             <TouchableOpacity
@@ -103,7 +111,8 @@ export default function LoginScreen() {
           <TouchableOpacity
             onPress={handleLogin}
             disabled={loading}
-            style={{ backgroundColor: colors.primary, borderRadius: metrics.radius.lg, paddingVertical: metrics.space.md, alignItems: "center", marginTop: metrics.space.xs, opacity: loading ? 0.6 : 1 }}
+            style={{ backgroundColor: colors.primary, borderRadius: metrics.radius.lg, paddingVertical: metrics.space.md, alignItems: "center", marginTop: metrics.space.xs, opacity: loading ? 0.7 : 1, shadowColor: colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 }}
+            activeOpacity={0.8}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />

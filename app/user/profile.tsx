@@ -1,7 +1,7 @@
 import { Avatar } from "@/components/Avatar";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { SkeletonCard } from "@/components/Skeleton";
-import { useAuthStore, usePostsStore } from "@/lib/store";
+import { useAuthStore } from "@/lib/store";
 import { useTheme, type ThemeMode } from "@/lib/theme";
 import { useResponsiveMetrics } from "@/lib/responsive";
 import { supabase } from "@/lib/supabase";
@@ -25,7 +25,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
   const { profile, signOut, session, fetchProfile } = useAuthStore();
-  const { posts, loading, fetchPosts } = usePostsStore();
   const { colors, isDark, themeMode, setThemeMode } = useTheme();
   const metrics = useResponsiveMetrics();
   const router = useRouter();
@@ -33,12 +32,22 @@ export default function ProfileScreen() {
   const [newUsername, setNewUsername] = useState(profile?.username ?? "");
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [myPosts, setMyPosts] = useState<Post[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
 
   useEffect(() => {
-    fetchPosts();
-  }, []);
-
-  const myPosts = posts.filter((p) => p.user_id === session?.user?.id);
+    if (!session?.user?.id) return;
+    setLoadingPosts(true);
+    supabase
+      .from("posts")
+      .select("*")
+      .eq("user_id", session.user.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        setMyPosts(data ?? []);
+        setLoadingPosts(false);
+      });
+  }, [session?.user?.id]);
   const username = profile?.username ?? "user";
 
   const handleSaveUsername = async () => {
@@ -63,11 +72,16 @@ export default function ProfileScreen() {
   };
 
   const confirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !session?.user?.id) return;
     await supabase.from("posts").delete().eq("id", deleteTarget);
     hapticNotification("warning");
     setDeleteTarget(null);
-    fetchPosts();
+    const { data } = await supabase
+      .from("posts")
+      .select("*")
+      .eq("user_id", session.user.id)
+      .order("created_at", { ascending: false });
+    setMyPosts(data ?? []);
   };
 
   const handleSignOut = async () => {
@@ -82,6 +96,9 @@ export default function ProfileScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
+        {/* Cover Background */}
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 200, backgroundColor: colors.primary, opacity: 0.1, borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }} />
+
         <View style={{ width: metrics.contentWidth, minHeight: metrics.topBarHeight, alignSelf: "center", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: metrics.space.sm }}>
           <TouchableOpacity onPress={() => router.back()} style={{ width: metrics.iconButton, height: metrics.iconButton, borderRadius: metrics.iconButton / 2, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="arrow-back" size={metrics.font.xl} color={colors.text} />
@@ -109,6 +126,9 @@ export default function ProfileScreen() {
               <TextInput
                 value={newUsername}
                 onChangeText={setNewUsername}
+                maxLength={30}
+                autoCapitalize="none"
+                autoCorrect={false}
                 style={{ backgroundColor: colors.inputBg, borderRadius: metrics.radius.sm, paddingHorizontal: metrics.space.md, paddingVertical: metrics.space.sm, textAlign: "center", fontSize: metrics.font.lg, fontWeight: "600", borderWidth: 1, borderColor: colors.border, color: colors.text }}
                 autoFocus
               />
@@ -161,7 +181,7 @@ export default function ProfileScreen() {
           <Text style={{ fontSize: metrics.font.sm, fontWeight: "600", color: colors.textSecondary, marginBottom: metrics.space.xs }}>
             Appearance
           </Text>
-          <View style={{ flexDirection: "row", gap: metrics.space.xs }}>
+          <View style={{ flexDirection: "row", backgroundColor: colors.surfaceSecondary, borderRadius: metrics.radius.md, padding: 4 }}>
             {(["light", "dark", "system"] as ThemeMode[]).map((mode) => {
               const isActive = themeMode === mode;
               const icon = mode === "light" ? "sunny-outline" : mode === "dark" ? "moon-outline" : "phone-portrait-outline";
@@ -175,14 +195,17 @@ export default function ProfileScreen() {
                     alignItems: "center",
                     justifyContent: "center",
                     paddingVertical: metrics.space.sm,
-                    borderRadius: metrics.radius.sm,
-                    backgroundColor: isActive ? colors.primary : colors.surface,
-                    borderWidth: 1.5,
-                    borderColor: isActive ? colors.primary : colors.border,
+                    borderRadius: metrics.radius.sm - 2,
+                    backgroundColor: isActive ? colors.surface : "transparent",
+                    shadowColor: isActive ? "#000" : "transparent",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: isActive ? 0.1 : 0,
+                    shadowRadius: 4,
+                    elevation: isActive ? 2 : 0,
                   }}
                 >
-                  <Ionicons name={icon as any} size={metrics.font.lg} color={isActive ? "#fff" : colors.textSecondary} />
-                  <Text style={{ fontSize: metrics.font.xs, fontWeight: "600", marginTop: metrics.space.xxs, color: isActive ? "#fff" : colors.textSecondary }}>
+                  <Ionicons name={icon as any} size={metrics.font.lg} color={isActive ? colors.text : colors.textMuted} />
+                  <Text style={{ fontSize: metrics.font.xs, fontWeight: "600", marginTop: metrics.space.xxs, color: isActive ? colors.text : colors.textMuted }}>
                     {label}
                   </Text>
                 </TouchableOpacity>
@@ -198,7 +221,7 @@ export default function ProfileScreen() {
           </Text>
         </View>
 
-        {loading ? (
+        {loadingPosts ? (
           <View style={{ gap: metrics.space.xs }}>
             {Array.from({ length: 3 }).map((_, i) => (
               <SkeletonCard key={i} />
